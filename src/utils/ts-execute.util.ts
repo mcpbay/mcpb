@@ -164,6 +164,44 @@ function killProcessTree(pid: number): void {
   }
 }
 
+function extractResult(rawOutput: string, marker: string): {
+  outMessage: string;
+  result?: unknown;
+} {
+  if (!marker) {
+    return { outMessage: rawOutput.trim() };
+  }
+
+  const markerIndex = rawOutput.lastIndexOf(marker);
+
+  if (markerIndex === -1) {
+    return { outMessage: rawOutput.trim() };
+  }
+
+  const payloadStart = markerIndex + marker.length;
+  const lineEnd = rawOutput.indexOf("\n", payloadStart);
+  const payloadEnd = lineEnd === -1 ? rawOutput.length : lineEnd;
+  const payload = rawOutput.slice(payloadStart, payloadEnd).replace(/\r$/, "");
+
+  let result: unknown;
+
+  try {
+    result = JSON.parse(payload);
+  } catch {
+    throw new Error(
+      "Invalid script result: expected JSON after result marker.",
+    );
+  }
+
+  const before = rawOutput.slice(0, markerIndex);
+  const after = lineEnd === -1 ? "" : rawOutput.slice(lineEnd + 1);
+
+  return {
+    outMessage: (before + after).trim(),
+    result,
+  };
+}
+
 export async function tsExecute(code: string, options: ITSExecuteOptions) {
   const { permissions, timeout, invoke, configFilePath, minDepAge } = options;
   const args: string[] = ["run"];
@@ -198,18 +236,20 @@ const _mcpb_import = (() => {
 
   code = `${mcpbImport}\n\n${code}`;
 
+  const resultMarker = invoke
+    ? `__MCPB_TOOL_RESULT_${crypto.randomUUID()}__`
+    : "";
+
   if (invoke) {
     code += `
 const _mcpb_result = await ${invoke.function}(...${
       JSON.stringify(invoke.arguments)
     });
 
-//if (typeof _mcpb_result !== "object") {
-//  throw new Error("Invalid function result, object expected.");
-//}
+const _mcpb_serialized = JSON.stringify(_mcpb_result);
 
-if(_mcpb_result !== undefined) {
-  console.log(JSON.stringify(_mcpb_result));
+if (_mcpb_serialized !== undefined) {
+  console.log(${JSON.stringify(resultMarker)} + _mcpb_serialized);
 }`;
   }
 
@@ -308,9 +348,10 @@ if(_mcpb_result !== undefined) {
       );
     }
 
-    const outMessage = decoder.decode(stdout).trim();
+    const rawOutput = decoder.decode(stdout);
+    const { outMessage, result } = extractResult(rawOutput, resultMarker);
 
-    return { outMessage, codeFilePath };
+    return { outMessage, result, codeFilePath };
   } finally {
     clearTimeout(timeoutId);
 

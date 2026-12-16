@@ -8,7 +8,6 @@ import {
   IServerClientInformation,
   ITool,
   IToolContextModelOptions,
-  IToolsCallResponse,
   PromptsGetResponse,
   ResourcesListResponse,
   ToolCallResponse,
@@ -20,8 +19,8 @@ import {
   INVALID_PARAMS,
 } from "@mcpbay/easy-mcp-server/constants";
 import * as os from "node:os";
-import { getStringUid } from "@online/get-string-uid";
 import { UniversalAppChecker } from "./universal-app-checker.class.ts";
+import { parseCommandLine } from "../utils/parse-command-line.util.ts";
 import { camelCaseToSnakeCase } from "../utils/camel-case-to-snake-case.util.ts";
 import { writeLog } from "../utils/write-log.util.ts";
 import type { ToolStrategyLocalConfig } from "../types/tool-strategy-local-config.type.ts";
@@ -217,8 +216,6 @@ export class McpServerContext implements IContextModel {
 
   protected contexts: ILoadableServerContext[] = [];
 
-  private cooldowns = new Map<string, number>();
-  private cache = new Map<number, object>();
   protected placeholders = new Map<string, string>();
   private variables: Record<string, Record<string, string>> = {};
   private minDepAge?: string;
@@ -610,26 +607,44 @@ export class McpServerContext implements IContextModel {
     );
   }
 
-  executeShellCommand(
+  async executeShellCommand(
     command: string,
     options?: Partial<IExecuteShellCommandOptions>,
   ) {
-    const shell = options?.shell || command;
-    const args = (() => {
-      if (shell === "powershell") {
-        return ["-Command", command];
-      } else if (shell === "cmd") {
-        return ["/c", command];
-      } else if (shell === "zsh") {
-        return ["-c", command];
-      } else if (shell === "bash") {
-        return ["-c", command];
+    const shell = options?.shell;
+    let executable: string;
+    let args: string[];
+
+    if (shell) {
+      executable = shell;
+
+      switch (shell) {
+        case "powershell":
+          args = ["-Command", command];
+          break;
+        case "cmd":
+          args = ["/c", command];
+          break;
+        case "zsh":
+        case "bash":
+        case "sh":
+          args = ["-c", command];
+          break;
+        default:
+          throw new Error(`Unsupported shell: "${shell}".`);
+      }
+    } else {
+      const [commandExecutable, ...commandArgs] = parseCommandLine(command);
+
+      if (!commandExecutable) {
+        throw new Error("Command cannot be empty.");
       }
 
-      return [];
-    })();
+      executable = commandExecutable;
+      args = commandArgs;
+    }
 
-    const execution = new Deno.Command(shell, {
+    const execution = new Deno.Command(executable, {
       args,
       stdout: "piped",
       stderr: "piped",
@@ -640,45 +655,6 @@ export class McpServerContext implements IContextModel {
     });
 
     return execution.output();
-  }
-
-  startCooldown(name: string, cooldownTime = 1000) {
-    const cooldown = this.cooldowns.get(name);
-
-    if (!cooldown) {
-      return this.cooldowns.set(name, Date.now() + cooldownTime);
-    }
-
-    if (Date.now() >= cooldown) {
-      return this.cooldowns.set(name, Date.now() + cooldownTime);
-    }
-
-    crashIfNot(true, {
-      code: INTERNAL_ERROR,
-      message: `Too many requests for "${name}".`,
-    });
-  }
-
-  cacheResponse(
-    toolId: string,
-    strategyId: string,
-    args: Record<string, unknown>,
-    response: IToolsCallResponse["result"]["content"],
-  ) {
-    const cacheId = getStringUid(toolId + strategyId + JSON.stringify(args));
-
-    this.cache.set(cacheId, response);
-  }
-
-  getCachedResponse(
-    toolId: string,
-    strategyId: string,
-    args: Record<string, unknown>,
-  ) {
-    const cacheId = getStringUid(toolId + strategyId + JSON.stringify(args));
-    const cachedResponse = this.cache.get(cacheId);
-
-    return cachedResponse;
   }
 
   async onInternalDebugInformation(

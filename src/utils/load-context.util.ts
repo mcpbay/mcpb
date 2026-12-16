@@ -22,7 +22,6 @@ import {
   IPromptArgument,
   IPromptMessage,
   IResourceContent,
-  IToolsCallResponse,
   PromptsGetResponse,
   ToolCallResponse,
 } from "@mcpbay/easy-mcp-server/types";
@@ -200,29 +199,50 @@ export async function loadContext(
               catch: catchLogs,
             });
 
-            const checkCache = (strategy: Tool["execution"]["0"]) => {
-              const config = strategy.config as ToolStrategyLocalConfig;
-              const { id: strategyId } = strategy;
-              const { id: toolId } = tool;
+            const cacheKey = (strategy: Tool["execution"]["0"]) => [
+              tool.id,
+              strategy.id,
+              JSON.stringify(args),
+            ];
 
-              if (config.deterministic) {
-                const cachedResponse = memoizer.get([
-                  toolId,
-                  strategyId,
-                  JSON.stringify(args),
-                ]);
+            const isDeterministic = (strategy: Tool["execution"]["0"]) =>
+              Boolean(
+                (strategy.config as ToolStrategyLocalConfig).deterministic,
+              );
+
+            const checkCache = (strategy: Tool["execution"]["0"]) => {
+              if (isDeterministic(strategy)) {
+                const cachedResponse = memoizer.get(cacheKey(strategy));
 
                 if (cachedResponse) {
-                  const response =
-                    cachedResponse as IToolsCallResponse["result"]["content"];
-
                   writeLog(
                     `EVENT [onClientCallTool] Response (deterministic|cached)`,
                   );
-                  writeLog(config);
+                  writeLog(strategy.config);
 
-                  return response;
+                  return cachedResponse as ToolCallResponse;
                 }
+              }
+            };
+
+            const saveCache = (
+              strategy: Tool["execution"]["0"],
+              response: ToolCallResponse,
+            ) => {
+              if (isDeterministic(strategy)) {
+                memoizer.set(cacheKey(strategy), response);
+              }
+            };
+
+            const assertCooldown = () => {
+              const cooldownLeft = temporizer.left(tool.name);
+
+              if (cooldownLeft > 0) {
+                crashIfNot(false, {
+                  code: INTERNAL_ERROR,
+                  message: `Too many requests for "${tool.name}".`,
+                  catch: catchLogs,
+                });
               }
             };
 
@@ -243,7 +263,7 @@ export async function loadContext(
                   return cache;
                 }
 
-                temporizer.start(tool.name, tool.cooldownMs);
+                assertCooldown();
 
                 const localStrategyResponse = await handleLocalStrategy.call(
                   serverContext,
@@ -254,6 +274,9 @@ export async function loadContext(
                   continue;
                 }
 
+                temporizer.start(tool.name, tool.cooldownMs);
+                saveCache(strategy, localStrategyResponse);
+
                 return localStrategyResponse;
               } else if (strategy.type === "local-script") {
                 const cache = checkCache(strategy);
@@ -262,7 +285,7 @@ export async function loadContext(
                   return cache;
                 }
 
-                temporizer.start(tool.name, tool.cooldownMs);
+                assertCooldown();
 
                 const localScriptStrategyResponse =
                   await handleLocalScriptStrategy
@@ -277,7 +300,7 @@ export async function loadContext(
 
                 writeLog(localScriptStrategyResponse, LogLevel.INFO);
 
-                return {
+                const response = {
                   content: [{
                     type: "text",
                     text: JSON.stringify(localScriptStrategyResponse),
@@ -286,7 +309,12 @@ export async function loadContext(
                     string,
                     unknown
                   >,
-                };
+                } satisfies ToolCallResponse;
+
+                temporizer.start(tool.name, tool.cooldownMs);
+                saveCache(strategy, response);
+
+                return response;
               }
             }
 

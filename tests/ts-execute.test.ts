@@ -137,19 +137,20 @@ Deno.test("tsExecute", async (test) => {
     assertEquals(outMessage, "3");
   });
 
-  await test.step("should stringify the response of the invoked function", async () => {
-    const { outMessage } = await tsExecute(
+  await test.step("should return the response of the invoked function", async () => {
+    const { outMessage, result } = await tsExecute(
       "function greet(name: string) { return { message: `Hello, ${name}!` }; }",
       makeOptions(Deno.cwd(), {
         invoke: { function: "greet", arguments: ["Deno"] },
       }),
     );
 
-    assertEquals(outMessage, JSON.stringify({ message: "Hello, Deno!" }));
+    assertEquals(result, { message: "Hello, Deno!" });
+    assertEquals(outMessage, "");
   });
 
   await test.step("should invoke a function with nested object arguments", async () => {
-    const { outMessage } = await tsExecute(
+    const { result } = await tsExecute(
       `
       function inspect(input: { a: number; nested: { b: string } }) {
         return { sum: input.a + 1, nested: input.nested.b };
@@ -163,14 +164,11 @@ Deno.test("tsExecute", async (test) => {
       }),
     );
 
-    assertEquals(
-      outMessage,
-      JSON.stringify({ sum: 5, nested: "ok" }),
-    );
+    assertEquals(result, { sum: 5, nested: "ok" });
   });
 
-  await test.step("should not log when invoked function returns undefined", async () => {
-    const { outMessage } = await tsExecute(
+  await test.step("should return undefined when invoked function returns undefined", async () => {
+    const { outMessage, result } = await tsExecute(
       "function noop() {}",
       makeOptions(Deno.cwd(), {
         invoke: { function: "noop", arguments: [] },
@@ -178,20 +176,35 @@ Deno.test("tsExecute", async (test) => {
     );
 
     assertEquals(outMessage, "");
+    assertEquals(result, undefined);
   });
 
-  await test.step("should keep console output alongside the invoked result", async () => {
-    const { outMessage } = await tsExecute(
+  await test.step("should keep console output separate from the invoked result", async () => {
+    const { outMessage, result } = await tsExecute(
       'function handler() { console.log("side effect"); return { ok: true }; }',
       makeOptions(Deno.cwd(), {
         invoke: { function: "handler", arguments: [] },
       }),
     );
 
-    const lines = outMessage.split(/\r?\n/);
+    assertEquals(outMessage, "side effect");
+    assertEquals(result, { ok: true });
+  });
 
-    assertEquals(lines[0], "side effect");
-    assertEquals(lines.at(-1), JSON.stringify({ ok: true }));
+  await test.step("should not confuse handler logs with the invoked result", async () => {
+    const { outMessage, result } = await tsExecute(
+      `function handler() {
+        console.log("not json");
+        console.log(JSON.stringify({ wrong: true }));
+        return { ok: true };
+      }`,
+      makeOptions(Deno.cwd(), {
+        invoke: { function: "handler", arguments: [] },
+      }),
+    );
+
+    assertEquals(outMessage, 'not json\n{"wrong":true}');
+    assertEquals(result, { ok: true });
   });
 
   await test.step("should reject when the invoked function does not exist", async () => {
