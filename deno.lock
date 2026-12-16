@@ -1,10 +1,12 @@
 {
   "version": "5",
   "specifiers": {
+    "jsr:@mcpbay/contexts-manager@^1.1.12": "1.1.12",
     "jsr:@mcpbay/easy-mcp-server@*": "1.2.2",
     "jsr:@mcpbay/easy-mcp-server@^1.2.2": "1.2.2",
     "jsr:@online/get-string-uid@^1.0.1": "1.0.1",
     "jsr:@online/is@^0.0.6": "0.0.6",
+    "jsr:@online/runtime@~0.1.2": "0.1.2",
     "jsr:@std/assert@^1.0.19": "1.0.19",
     "jsr:@std/async@^1.4.0": "1.4.0",
     "jsr:@std/data-structures@^1.1.0": "1.1.0",
@@ -15,6 +17,7 @@
     "jsr:@std/path@*": "1.1.5",
     "jsr:@std/path@^1.1.5": "1.1.5",
     "jsr:@std/testing@^1.0.19": "1.0.19",
+    "jsr:@std/yaml@^1.1.1": "1.1.1",
     "npm:@jsr/online__runtime@~0.1.2": "0.1.2",
     "npm:@jsr/std__yaml@^1.1.1": "1.1.1",
     "npm:ai@^6.0.205": "6.0.303_zod@4.6.7",
@@ -23,6 +26,17 @@
     "npm:zod@^4.4.3": "4.6.7"
   },
   "jsr": {
+    "@mcpbay/contexts-manager@1.1.12": {
+      "integrity": "670c074fe773a492fb43b3aa0b70c30b4e2e74d4ac0da179b05f264c9eeeca3f",
+      "dependencies": [
+        "jsr:@mcpbay/easy-mcp-server@^1.2.2",
+        "jsr:@online/is",
+        "jsr:@online/runtime",
+        "jsr:@std/path@^1.1.5",
+        "jsr:@std/yaml",
+        "npm:zod"
+      ]
+    },
     "@mcpbay/easy-mcp-server@1.2.2": {
       "integrity": "7310ff43deeb62319bf3d0064bf781fbbee6ba825c5e5b8e3bc1241465e3408a",
       "dependencies": [
@@ -35,6 +49,9 @@
     },
     "@online/is@0.0.6": {
       "integrity": "1a9b1bca1ce365d60d164f3cfed6b5b6082933ab3ae1f755b03b59f60c121817"
+    },
+    "@online/runtime@0.1.2": {
+      "integrity": "58b5d0a902c585d33d6294825d07c62dc0c6e4af75369d3af36f13a3782e9c9a"
     },
     "@std/assert@1.0.19": {
       "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
@@ -76,6 +93,9 @@
         "jsr:@std/internal@^1.0.14",
         "jsr:@std/path@^1.1.5"
       ]
+    },
+    "@std/yaml@1.1.1": {
+      "integrity": "a57665ecf3d17b926380593a56625d8a10cc7281802f1e993b5ebc94a48e71f8"
     }
   },
   "npm": {
@@ -153,6 +173,7 @@
   },
   "workspace": {
     "dependencies": [
+      "jsr:@mcpbay/contexts-manager@^1.1.12",
       "jsr:@mcpbay/easy-mcp-server@^1.2.2",
       "jsr:@online/get-string-uid@^1.0.1",
       "jsr:@online/is@^0.0.6",
