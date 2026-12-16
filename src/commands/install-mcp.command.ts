@@ -29,11 +29,23 @@ interface IInstallMcpbMcpToTargetArguments {
 }
 
 function installMcpbMcpToTarget(args: IInstallMcpbMcpToTargetArguments) {
-  const { mcpName, global, aiToolName, globalFileConfigurationPath, mcpbMcpConfig, memberWhereCheckMcpExistence, projectFileConfigurationPath } = args;
-  const claudeCodeJsonPath = global ? expandTilde(globalFileConfigurationPath)! : projectFileConfigurationPath;
+  const {
+    mcpName,
+    global,
+    aiToolName,
+    globalFileConfigurationPath,
+    mcpbMcpConfig,
+    memberWhereCheckMcpExistence,
+    projectFileConfigurationPath,
+  } = args;
+  const claudeCodeJsonPath = global
+    ? expandTilde(globalFileConfigurationPath)!
+    : projectFileConfigurationPath;
 
-  const { created: isCreatedJson, json: claudeJson } =
-    readOrCreateJsonFile(claudeCodeJsonPath, mcpbMcpConfig);
+  const { created: isCreatedJson, json: claudeJson } = readOrCreateJsonFile(
+    claudeCodeJsonPath,
+    mcpbMcpConfig,
+  );
 
   console.log(`Installing to ${aiToolName}...`);
 
@@ -41,13 +53,17 @@ function installMcpbMcpToTarget(args: IInstallMcpbMcpToTargetArguments) {
     const mcps = claudeJson[memberWhereCheckMcpExistence] as object;
 
     if (mcpName in mcps) {
-      console.log(`MCPB MCP is already installed in ${aiToolName} as \`${mcpName}\`.`);
+      console.log(
+        `MCPB MCP is already installed in ${aiToolName} as \`${mcpName}\`.`,
+      );
       return;
     }
   }
 
-  const updatedClaudeCodeJson =
-    deepPatchObject(claudeJson as unknown as Record<string, unknown>, mcpbMcpConfig);
+  const updatedClaudeCodeJson = deepPatchObject(
+    claudeJson as unknown as Record<string, unknown>,
+    mcpbMcpConfig,
+  );
 
   writeJsonToFile(claudeCodeJsonPath, updatedClaudeCodeJson);
 
@@ -71,8 +87,8 @@ function installMcpToClaudeCode(
       [mcpName]: {
         command: "mcpb",
         args: getStartMcpArguments(minDepAge),
-      }
-    }
+      },
+    },
   };
 
   return installMcpbMcpToTarget({
@@ -101,8 +117,8 @@ function installMcpToOpenCode(
           "mcpb",
           ...getStartMcpArguments(minDepAge),
         ],
-        environment: {}
-      }
+        environment: {},
+      },
     },
   };
 
@@ -127,8 +143,8 @@ function installMcpToCursor(
       [mcpName]: {
         command: "mcpb",
         args: getStartMcpArguments(minDepAge),
-      }
-    }
+      },
+    },
   };
 
   return installMcpbMcpToTarget({
@@ -176,7 +192,9 @@ export function installMcpCommand(
   }
 
   if (isGlobalScope) {
-    console.log("The `--create-env` option only applies to `project` scope; no environment file was created.");
+    console.log(
+      "The `--create-env` option only applies to `project` scope; no environment file was created.",
+    );
     return;
   }
 

@@ -87,14 +87,17 @@ export async function downloadAndInstallContextBySlug(
     console.log(...args);
   };
 
-  const { slug: realSlug, version: realVersion, fullSlug } = normalizeSlug(slug);
+  const { slug: realSlug, version: realVersion, fullSlug } = normalizeSlug(
+    slug,
+  );
   const currentContextVersion = config.imports[realSlug];
   const isCurrentVersionAString = typeof currentContextVersion === "string";
 
   if (isContextPresent && !force) {
-
     if (!isCurrentVersionAString) {
-      log(`Context "${slug}" was installed from a different source. Use --force to reinstall.`);
+      log(
+        `Context "${slug}" was installed from a different source. Use --force to reinstall.`,
+      );
 
       return { hasTypeScriptScripts: false };
     }
@@ -107,17 +110,20 @@ export async function downloadAndInstallContextBySlug(
 
       if (comparison === 0) {
         log(`Context "${slug}" already exists.`);
-        log(`Use \`mcpb add ${fullSlug} --force\` to force the context installation.`);
+        log(
+          `Use \`mcpb add ${fullSlug} --force\` to force the context installation.`,
+        );
 
-        const contextVersion =
-          await loadContext(slug, realVersion, {
-            configPath: options.configPath,
-            doNotDownload: true,
-            minDepAge: options.minDepAge,
-          });
+        const contextVersion = await loadContext(slug, realVersion, {
+          configPath: options.configPath,
+          doNotDownload: true,
+          minDepAge: options.minDepAge,
+        });
 
         if (!contextVersion) {
-          console.error(`Error loading context version '${fullSlug}': Context version does not exists in disk.`);
+          console.error(
+            `Error loading context version '${fullSlug}': Context version does not exists in disk.`,
+          );
           return { hasTypeScriptScripts: false };
         }
 
@@ -133,7 +139,9 @@ export async function downloadAndInstallContextBySlug(
         };
       } else if (comparison < 0) {
         log(`Context "${fullSlug}" is out of date.`);
-        log(`Use \`mcpb add ${fullSlug} --force\` to force the context installation.`);
+        log(
+          `Use \`mcpb add ${fullSlug} --force\` to force the context installation.`,
+        );
 
         return { hasTypeScriptScripts: false };
       }
@@ -142,9 +150,7 @@ export async function downloadAndInstallContextBySlug(
 
   log(`Downloading ${fullSlug}...`);
 
-  const contextVersion =
-    await downloadContext(fullSlug);
-
+  const contextVersion = await downloadContext(fullSlug);
 
   if (!contextVersion) {
     console.error(`Error downloading context version.`);
@@ -168,13 +174,16 @@ export async function downloadAndInstallContextBySlug(
   }
 
   const contextFolderPath = `${contextModulesPath}/${realSlug}`;
-  const contextVersionPath = `${contextFolderPath}/${contextVersion.version}.json`;
+  const contextVersionPath =
+    `${contextFolderPath}/${contextVersion.version}.json`;
   config.imports[realSlug] = contextVersion.version;
 
   if (exists(contextFolderPath, true)) {
     if (exists(contextVersionPath) && !force) {
       log(`Context "${slug}" already exists.`);
-      log(`Use \`mcpb add ${fullSlug} --force\` to force the context installation.`);
+      log(
+        `Use \`mcpb add ${fullSlug} --force\` to force the context installation.`,
+      );
       const hasTypeScriptScripts = checkToolScripts(contextVersion);
       return { hasTypeScriptScripts, envMetadata };
     }
@@ -205,11 +214,20 @@ export async function downloadAndInstallContextBySlug(
 
     mdManager.creteIfNotExists().updateOrCreateSection(
       contextVersionPromptTitle,
-      contextVersionPrompt, {
-      onCreated: (section) => log(`Section '${section.title}' added to 'AGENTS.md' file.`),
-      onSameContent: (section) => log(`Section '${section.title}' in 'AGENTS.md' already contains the required prompt to work correctly.`),
-      onUpdated: (section) => log(`Section '${section.title}' in 'AGENTS.md' updated and required prompt content added.`),
-    });
+      contextVersionPrompt,
+      {
+        onCreated: (section) =>
+          log(`Section '${section.title}' added to 'AGENTS.md' file.`),
+        onSameContent: (section) =>
+          log(
+            `Section '${section.title}' in 'AGENTS.md' already contains the required prompt to work correctly.`,
+          ),
+        onUpdated: (section) =>
+          log(
+            `Section '${section.title}' in 'AGENTS.md' updated and required prompt content added.`,
+          ),
+      },
+    );
   }
 
   const hasTypeScriptScripts = checkToolScripts(contextVersion);

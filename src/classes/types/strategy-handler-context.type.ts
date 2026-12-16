@@ -1,4 +1,4 @@
-import { CrashIfNotArguments, ITool } from "@mcpbay/easy-mcp-server/types";
+import { CrashIfNotArguments } from "@mcpbay/easy-mcp-server/types";
 import { Tool } from "../../types/tool.type.ts";
 
 export interface StrategyHandlerContext {

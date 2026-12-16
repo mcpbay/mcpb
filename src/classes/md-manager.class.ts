@@ -68,6 +68,7 @@ export class MdManager {
     try {
       Deno.mkdirSync(fileDir, { recursive: true });
     } catch {
+      // The directory may already exist.
     }
 
     this.content = initialContent;
@@ -311,10 +312,13 @@ export class MdManager {
 
   private shiftHeadings(content: string, shift: number) {
     const headingRegex = /^(#{1,6})(\s+.*)$/gm;
-    const result = content.replace(headingRegex, (_, hashes: string, rest: string) => {
-      const newLevel = Math.min(hashes.length + shift, 6);
-      return `${"#".repeat(newLevel)}${rest}`;
-    });
+    const result = content.replace(
+      headingRegex,
+      (_, hashes: string, rest: string) => {
+        const newLevel = Math.min(hashes.length + shift, 6);
+        return `${"#".repeat(newLevel)}${rest}`;
+      },
+    );
     return result;
   }
 

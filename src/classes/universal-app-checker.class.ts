@@ -24,8 +24,7 @@ export class UniversalAppChecker {
       if (success) {
         return new TextDecoder().decode(stdout).trim().split("\n")[0];
       }
-    } catch {
-    }
+    } catch { /* Ignore expected errors. */ }
 
     const extensions = [".exe", ".bat", ".cmd", ".ps1"];
     for (const ext of extensions) {
@@ -59,8 +58,7 @@ export class UniversalAppChecker {
         const path = new TextDecoder().decode(stdout).trim();
         return path || null;
       }
-    } catch {
-    }
+    } catch { /* Ignore expected errors. */ }
 
     try {
       const commandCmd = new Deno.Command("sh", {
@@ -73,8 +71,7 @@ export class UniversalAppChecker {
         const path = new TextDecoder().decode(stdout).trim();
         if (path) return path;
       }
-    } catch {
-    }
+    } catch { /* Ignore expected errors. */ }
 
     const macPaths = [
       `/usr/local/bin/${app}`,
@@ -115,8 +112,7 @@ export class UniversalAppChecker {
         const path = new TextDecoder().decode(stdout).trim();
         if (path) return path;
       }
-    } catch {
-    }
+    } catch { /* Ignore expected errors. */ }
 
     try {
       const commandCmd = new Deno.Command("sh", {
@@ -146,8 +142,7 @@ export class UniversalAppChecker {
         const paths = output.split(" ");
         if (paths.length > 1) return paths[1];
       }
-    } catch {
-    }
+    } catch { /* Ignore expected errors. */ }
 
     return null;
   }
@@ -213,8 +208,7 @@ export class UniversalAppChecker {
         if (success) {
           return new TextDecoder().decode(stdout).trim();
         }
-      } catch {
-      }
+      } catch { /* Ignore expected errors. */ }
     }
 
     return undefined;

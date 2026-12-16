@@ -1,19 +1,24 @@
 import { loadConfigFile } from "../src/utils/load-config-file.util.ts";
 import { loadContext } from "../src/utils/load-context.util.ts";
 import { type IImport } from "../src/interfaces/mcp-package.interface.ts";
-import { type IContextConfig, type ITSExecuteOptions, MCPContext, isContextProjectFolder } from "@mcpbay/contexts-manager";
+import {
+  type IContextConfig,
+  isContextProjectFolder,
+  type ITSExecuteOptions,
+  MCPContext,
+} from "@mcpbay/contexts-manager";
 import { exists } from "../src/utils/exists.util.ts";
-import { writeLog } from "../src/utils/write-log.util.ts";
 import { resolvePath } from "../src/utils/resolve-path.util.ts";
 import { getDirname } from "../src/utils/get-dirname.util.ts";
 import { readJsonFromFile } from "../src/utils/read-json-from-file.util.ts";
-import { dirname } from "@std/path";
 import { fromFileUrl } from "@std/path";
 import { ContextVersion } from "../src/types/context-version.type.ts";
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 const WORKSPACE_PATH = Deno.args[0]
-  ? (Deno.args[0].startsWith("file://") ? Deno.args[0] : `file:///${Deno.args[0].replace(/\\/g, "/")}`)
+  ? (Deno.args[0].startsWith("file://")
+    ? Deno.args[0]
+    : `file:///${Deno.args[0].replace(/\\/g, "/")}`)
   : `file:///E:/Git/profitable`;
 
 const CONFIG_PATH = `${WORKSPACE_PATH}/mcp-config.json`;
@@ -24,13 +29,20 @@ function formatMs(ms: number): string {
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
-async function withTimeout<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
+async function withTimeout<T>(
+  promise: Promise<T>,
+  label: string,
+  timeoutMs: number,
+): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
   const start = performance.now();
   try {
     const result = await Promise.race([
       promise,
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`TIMEOUT after ${formatMs(timeoutMs)}`)), timeoutMs)
+        setTimeout(
+          () => reject(new Error(`TIMEOUT after ${formatMs(timeoutMs)}`)),
+          timeoutMs,
+        )
       ),
     ]);
     return { ok: true, value: result };
@@ -52,7 +64,10 @@ async function testLoadConfig() {
 
   const result = await withTimeout(
     (async () => {
-      const config = loadConfigFile(CONFIG_PATH, { create: false, reload: true });
+      const config = loadConfigFile(CONFIG_PATH, {
+        create: false,
+        reload: true,
+      });
       return config;
     })(),
     "loadConfigFile",
@@ -68,8 +83,12 @@ async function testLoadConfig() {
   const entries = Object.entries(config.imports);
   console.log(`   ✅ Found ${entries.length} imports:`);
   for (const [slug, versionOrImport] of entries) {
-    const version = typeof versionOrImport === "string" ? versionOrImport : versionOrImport.version;
-    const type = typeof versionOrImport === "object" ? versionOrImport.type : "json";
+    const version = typeof versionOrImport === "string"
+      ? versionOrImport
+      : versionOrImport.version;
+    const type = typeof versionOrImport === "object"
+      ? versionOrImport.type
+      : "json";
     console.log(`      - ${slug}@${version} (${type})`);
   }
 
@@ -105,11 +124,16 @@ async function testJsonContext(slug: string, version: string) {
     return { format: "json", status: "fail" as const, error: result.error };
   }
 
-  console.log(`     ✅ OK — ${result.value.name}: ${result.value.tools} tools, ${result.value.resources} resources, ${result.value.prompts} prompts`);
+  console.log(
+    `     ✅ OK — ${result.value.name}: ${result.value.tools} tools, ${result.value.resources} resources, ${result.value.prompts} prompts`,
+  );
   return { format: "json", status: "ok" as const };
 }
 
-async function testDirectoryContext(slug: string, version: string, configPath: string) {
+async function testDirectoryContext(
+  slug: string,
+  version: string,
+) {
   const contextDirPath = `${CWD}/context_modules/${slug}/${version}`;
   console.log(`\n  📁 Checking directory format: ${slug}@${version}`);
   console.log(`     Path: ${contextDirPath}`);
@@ -144,8 +168,10 @@ async function testDirectoryContext(slug: string, version: string, configPath: s
           allowedWriteDirs: config.deno?.permissions?.allowedWriteDirs ?? [],
           allowNetDomains: config.deno?.permissions?.allowNetDomains ?? [],
           allowedPackages: config.deno?.permissions?.allowedPackages ?? [],
-          allowedExecutables: config.deno?.permissions?.allowedExecutables ?? [],
-          allowedEnvironments: config.deno?.permissions?.allowedEnvironments ?? [],
+          allowedExecutables: config.deno?.permissions?.allowedExecutables ??
+            [],
+          allowedEnvironments: config.deno?.permissions?.allowedEnvironments ??
+            [],
         },
       };
 
@@ -166,15 +192,25 @@ async function testDirectoryContext(slug: string, version: string, configPath: s
     return { format: "dir", status: "fail" as const, error: result.error };
   }
 
-  console.log(`     ✅ OK — ${result.value.name}: ${result.value.tools} tools, ${result.value.resources} resources, ${result.value.prompts} prompts`);
+  console.log(
+    `     ✅ OK — ${result.value.name}: ${result.value.tools} tools, ${result.value.resources} resources, ${result.value.prompts} prompts`,
+  );
   return { format: "dir", status: "ok" as const };
 }
 
-async function testLoadContextFunction(slug: string, versionOrImport: string | IImport) {
-  console.log(`\n  🔄 Testing loadContext("${slug}") (same function used by mcpb_load_contexts tool)...`);
+async function testLoadContextFunction(
+  slug: string,
+  versionOrImport: string | IImport,
+) {
+  console.log(
+    `\n  🔄 Testing loadContext("${slug}") (same function used by mcpb_load_contexts tool)...`,
+  );
 
   const result = await withTimeout(
-    loadContext(slug, versionOrImport, { configPath: CONFIG_PATH, doNotDownload: true }),
+    loadContext(slug, versionOrImport, {
+      configPath: CONFIG_PATH,
+      doNotDownload: true,
+    }),
     `${slug} loadContext`,
     120_000,
   );
@@ -185,11 +221,15 @@ async function testLoadContextFunction(slug: string, versionOrImport: string | I
   }
 
   if (!result.value) {
-    console.log(`     ⏭  SKIP: loadContext returned undefined (context not found)`);
+    console.log(
+      `     ⏭  SKIP: loadContext returned undefined (context not found)`,
+    );
     return { status: "skip" as const };
   }
 
-  console.log(`     ✅ OK — ${result.value.name}: ${result.value.tools.length} tools, ${result.value.resources.length} resources, ${result.value.prompts.length} prompts`);
+  console.log(
+    `     ✅ OK — ${result.value.name}: ${result.value.tools.length} tools, ${result.value.resources.length} resources, ${result.value.prompts.length} prompts`,
+  );
   return { status: "ok" as const };
 }
 
@@ -210,7 +250,6 @@ async function testEnvironment() {
   console.log(`   📁 CWD: ${Deno.cwd()}`);
 
   // Check mcp-config.json exists
-  const configPathResolved = resolvePath(CONFIG_PATH);
   console.log(`   📁 Config exists: ${exists(CONFIG_PATH)}`);
 
   // Check context_modules dir
@@ -246,7 +285,9 @@ async function main() {
   console.log(`║  MCPBay LoadContextsTool Diagnostic Script              ║`);
   console.log(`║  Tests context loading for a given workspace            ║`);
   console.log(`╚${"═".repeat(58)}╝`);
-  console.log(`\nUsage: deno run -A scripts/diagnose-load-contexts.ts [workspace-path]`);
+  console.log(
+    `\nUsage: deno run -A scripts/diagnose-load-contexts.ts [workspace-path]`,
+  );
   console.log(`Default: ${WORKSPACE_PATH}`);
 
   // Step 0: Environment
@@ -266,12 +307,23 @@ async function main() {
   console.log(`📦 2. Testing each context individually`);
   console.log(`${"=".repeat(60)}`);
 
-  const jsonResults: { slug: string; result: Awaited<ReturnType<typeof testJsonContext>> }[] = [];
-  const dirResults: { slug: string; result: Awaited<ReturnType<typeof testDirectoryContext>> }[] = [];
-  const loadResults: { slug: string; result: Awaited<ReturnType<typeof testLoadContextFunction>> }[] = [];
+  const jsonResults: {
+    slug: string;
+    result: Awaited<ReturnType<typeof testJsonContext>>;
+  }[] = [];
+  const dirResults: {
+    slug: string;
+    result: Awaited<ReturnType<typeof testDirectoryContext>>;
+  }[] = [];
+  const loadResults: {
+    slug: string;
+    result: Awaited<ReturnType<typeof testLoadContextFunction>>;
+  }[] = [];
 
   for (const [slug, versionOrImport] of entries) {
-    const version = typeof versionOrImport === "string" ? versionOrImport : versionOrImport.version;
+    const version = typeof versionOrImport === "string"
+      ? versionOrImport
+      : versionOrImport.version;
 
     console.log(`\n─── ${slug}@${version} ───────────────────────`);
 
@@ -279,7 +331,7 @@ async function main() {
     const jsonResult = await testJsonContext(slug, version);
     jsonResults.push({ slug, result: jsonResult });
 
-    const dirResult = await testDirectoryContext(slug, version, CONFIG_PATH);
+    const dirResult = await testDirectoryContext(slug, version);
     dirResults.push({ slug, result: dirResult });
 
     // Test the actual loadContext function used by the tool
@@ -297,7 +349,11 @@ async function main() {
   let skipped = 0;
 
   for (const { slug, result } of loadResults) {
-    const icon = result.status === "ok" ? "✅" : result.status === "skip" ? "⏭" : "❌";
+    const icon = result.status === "ok"
+      ? "✅"
+      : result.status === "skip"
+      ? "⏭"
+      : "❌";
     const detail = result.status === "fail" ? ` — ${result.error}` : "";
     console.log(`   ${icon} ${slug}${detail}`);
     if (result.status === "ok") passed++;
@@ -316,8 +372,12 @@ async function main() {
     console.log(`   • Check if ${resolvePath(CONFIG_PATH)} exists`);
     console.log(`   • Check Deno is in PATH and working`);
     console.log(`   • Check if context_modules/ has all required directories`);
-    console.log(`   • For directory contexts: check deno.json and ensure permissions`);
-    console.log(`   • Try running: deno check "context_modules/<slug>/<version>/tools/**/*.ts"`);
+    console.log(
+      `   • For directory contexts: check deno.json and ensure permissions`,
+    );
+    console.log(
+      `   • Try running: deno check "context_modules/<slug>/<version>/tools/**/*.ts"`,
+    );
     Deno.exit(1);
   }
 

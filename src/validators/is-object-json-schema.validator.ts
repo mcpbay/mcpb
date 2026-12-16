@@ -2,7 +2,7 @@ import { checkTypeInJsonShema } from "../utils/check-type-in-json-schema.util.ts
 
 export interface IJsonSchemaElement {
   type: string;
-  default?: any;
+  default?: unknown;
 }
 
 export interface IObjectJsonSchema {

@@ -22,9 +22,13 @@ export function sandboxRun(
   command: string,
   options: Partial<ISandboxRunOptions> = {},
 ) {
-  const { network = "none", memory = 128, projectPath = ".", shell = "bash" } =
-    options;
-  const cmd = `
+  const {
+    network = "none",
+    memory = 128,
+    projectPath: _projectPath = ".",
+    shell: _shell = "bash",
+  } = options;
+  const _cmd = `
   docker run --rm -i \
   --network ${network} \
   --cap-drop ALL \

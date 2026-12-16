@@ -60,7 +60,9 @@ function formatJson(data: Record<string, unknown>): string {
   return JSON.stringify(data, null, 2);
 }
 
-export async function contextsInfoCommand(options: Record<string, any>) {
+export async function contextsInfoCommand(
+  options: { config: string; minimumDependencyAge?: string },
+) {
   const { config: configPath, minimumDependencyAge: minDepAge } = options;
 
   const contexts = await loadContextsFromConfigFile(configPath, false, {
@@ -76,7 +78,10 @@ export async function contextsInfoCommand(options: Record<string, any>) {
 
   const totalTools = summaries.reduce((acc, s) => acc + s.tools.length, 0);
   const totalPrompts = summaries.reduce((acc, s) => acc + s.prompts.length, 0);
-  const totalResources = summaries.reduce((acc, s) => acc + s.resources.length, 0);
+  const totalResources = summaries.reduce(
+    (acc, s) => acc + s.resources.length,
+    0,
+  );
 
   console.log("=== Contexts Installed ===");
   console.log(`Total contexts: ${summaries.length}`);

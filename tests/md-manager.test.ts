@@ -1,8 +1,10 @@
-import { assertEquals, assert, assertThrows } from "@std/assert";
+import { assert, assertEquals, assertThrows } from "@std/assert";
 import { MdManager } from "../src/classes/md-manager.class.ts";
 
 function makeTempFilePath(): string {
-  const dir = `${Deno.env.get("TEMP") ?? "/tmp"}/mcpb-test-md-manager-${Date.now()}`;
+  const dir = `${
+    Deno.env.get("TEMP") ?? "/tmp"
+  }/mcpb-test-md-manager-${Date.now()}`;
   Deno.mkdirSync(dir, { recursive: true });
   return `${dir}/AGENTS.md`;
 }
@@ -11,8 +13,7 @@ function cleanup(filePath: string) {
   try {
     Deno.removeSync(filePath);
     Deno.removeSync(filePath.substring(0, filePath.lastIndexOf("/")));
-  } catch {
-  }
+  } catch { /* Ignore expected errors. */ }
 }
 
 function hasHeading(content: string, level: number, title: string): boolean {
@@ -163,9 +164,15 @@ Deno.test("MdManager - updateOrCreateSection should skip update when content is 
       "Stable",
       "# Title\n\nSame body.",
       {
-        onSameContent: () => { onSameContentCalled = true; },
-        onUpdated: () => { onUpdatedCalled = true; },
-        onCreated: () => { onCreatedCalled = true; },
+        onSameContent: () => {
+          onSameContentCalled = true;
+        },
+        onUpdated: () => {
+          onUpdatedCalled = true;
+        },
+        onCreated: () => {
+          onCreatedCalled = true;
+        },
       },
     );
 
@@ -177,8 +184,12 @@ Deno.test("MdManager - updateOrCreateSection should skip update when content is 
       "Stable",
       "# Title\n\nSame body.",
       {
-        onSameContent: () => { onSameContentCalled = true; },
-        onUpdated: () => { onUpdatedCalled = true; },
+        onSameContent: () => {
+          onSameContentCalled = true;
+        },
+        onUpdated: () => {
+          onUpdatedCalled = true;
+        },
       },
     );
 

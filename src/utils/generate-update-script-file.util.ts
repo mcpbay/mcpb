@@ -229,7 +229,7 @@ read -p "Press any key to continue..."
 `.trim();
 
 export function getScriptData() {
-  const [os, arch] = getOs();
+  const [os] = getOs();
   const executableDir = getCurrentExecutableDirPath();
   const _path = `${executableDir}/update`;
 
@@ -250,7 +250,9 @@ export function clearUpdateScriptFile() {
   if (exists(path)) {
     try {
       Deno.removeSync(path);
-    } catch {}
+    } catch {
+      // The update script may no longer exist.
+    }
   }
 }
 
