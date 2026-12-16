@@ -1,3 +1,49 @@
+function isIdentifierChar(char: string | undefined): boolean {
+  return char !== undefined && /[\w$]/.test(char);
+}
+
+/**
+ * Skips whitespace, line comments and block comments starting at `index`.
+ */
+function skipTrivia(code: string, index: number): number {
+  const len = code.length;
+  let i = index;
+
+  while (i < len) {
+    const c = code[i];
+    const next = code[i + 1];
+
+    if (/\s/.test(c)) {
+      i++;
+      continue;
+    }
+
+    if (c === "/" && next === "/") {
+      while (i < len && code[i] !== "\n") {
+        i++;
+      }
+      continue;
+    }
+
+    if (c === "/" && next === "*") {
+      i += 2;
+
+      while (i < len && !(code[i] === "*" && code[i + 1] === "/")) {
+        i++;
+      }
+
+      if (i < len) {
+        i += 2;
+      }
+      continue;
+    }
+
+    break;
+  }
+
+  return i;
+}
+
 export function removeStaticImports(code: string): string {
   const len = code.length;
   let i = 0;
@@ -57,13 +103,28 @@ export function removeStaticImports(code: string): string {
 
     if (!inSingle && !inDouble && !inTemplate) {
       // detect static import
-      if (code.startsWith("import", i)) {
-        const after = code[i + 6];
+      if (
+        code.startsWith("import", i) &&
+        !isIdentifierChar(code[i - 1]) &&
+        code[i - 1] !== "."
+      ) {
+        const afterKeyword = skipTrivia(code, i + 6);
+        const nextChar = code[afterKeyword];
 
-        // skip dynamic import()
-        if (after === "(") {
+        // skip dynamic import() (including whitespace/comments before `(`)
+        if (nextChar === "(") {
           result += "import";
           i += 6;
+          continue;
+        }
+
+        const isStaticImport = nextChar === '"' || nextChar === "'" ||
+          nextChar === "{" || nextChar === "*" ||
+          (nextChar !== undefined && /[A-Za-z_$]/.test(nextChar));
+
+        if (!isStaticImport) {
+          result += c;
+          i++;
           continue;
         }
 

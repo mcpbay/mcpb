@@ -1,4 +1,4 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
 import {
   type ComputableTool,
   type ILoadableServerContext,
@@ -79,4 +79,38 @@ Deno.test("onClientListTools always returns the built-in MCPBay tools", async ()
     tools.map((tool) => tool.name),
     ["mcpb_load_contexts", "mcpb_read_resource", "mcpb_list_resources"],
   );
+});
+
+Deno.test("executeShellCommand runs a command directly with parsed arguments", async () => {
+  const serverContext = createServerContext([]);
+  const executable = Deno.execPath().replaceAll('"', '\\"');
+  const result = await serverContext.executeShellCommand(
+    `"${executable}" eval "console.log('hello world')"`,
+  );
+
+  assertEquals(result.success, true);
+  assertEquals(new TextDecoder().decode(result.stdout).trim(), "hello world");
+});
+
+Deno.test("executeShellCommand rejects an empty command", async () => {
+  const serverContext = createServerContext([]);
+
+  await assertRejects(
+    () => Promise.resolve(serverContext.executeShellCommand("   ")),
+    Error,
+    "Command cannot be empty.",
+  );
+});
+
+Deno.test("executeShellCommand passes the command to the configured shell", async () => {
+  const serverContext = createServerContext([]);
+  const isWindows = Deno.build.os === "windows";
+  const shell = isWindows ? "cmd" : "sh";
+  const result = await serverContext.executeShellCommand(
+    "echo shell ok",
+    { shell },
+  );
+
+  assertEquals(result.success, true);
+  assertStringIncludes(new TextDecoder().decode(result.stdout), "shell ok");
 });

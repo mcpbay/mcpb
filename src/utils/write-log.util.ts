@@ -4,13 +4,63 @@ const ENABLE_LOGS = Boolean(Deno.env.get("ENABLE_LOGS"));
 const LOGS_PATH = Deno.env.get("LOGS_FOLDER_PATH");
 const LOGS_ALIAS = Deno.env.get("LOGS_ALIAS");
 
-function getYYYYDDMM(separator = "") {
+let logFileHandle: Deno.FsFile | null = null;
+let logFilePath: string | null = null;
+let logsDirReady = false;
+const encoder = new TextEncoder();
+
+function getYYYYMMDD(separator = "") {
   const date = new Date();
   const year = date.getFullYear();
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
-  return `${year}${separator}${day}${separator}${month}`;
+  return `${year}${separator}${month}${separator}${day}`;
+}
+
+function closeLogFile() {
+  try {
+    logFileHandle?.close();
+  } catch {
+    // Ignore close errors.
+  }
+
+  logFileHandle = null;
+  logFilePath = null;
+}
+
+function appendLogLine(logFile: string, content: string) {
+  try {
+    if (!logsDirReady && LOGS_PATH) {
+      Deno.mkdirSync(LOGS_PATH, { recursive: true });
+      logsDirReady = true;
+    }
+
+    if (!logFileHandle || logFilePath !== logFile) {
+      closeLogFile();
+      logFileHandle = Deno.openSync(logFile, { append: true, create: true });
+      logFilePath = logFile;
+    }
+
+    const bytes = encoder.encode(content + "\n");
+    let written = 0;
+
+    while (written < bytes.length) {
+      written += logFileHandle.writeSync(bytes.subarray(written));
+    }
+  } catch (error) {
+    closeLogFile();
+
+    try {
+      console.error(
+        `[mcpb] Failed to write log: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    } catch {
+      // Never let logging break the application.
+    }
+  }
 }
 
 export function writeLog(
@@ -31,6 +81,6 @@ export function writeLog(
 
   line = `(${type}) ${line}`;
 
-  const logFile = `${LOGS_PATH}/${getYYYYDDMM()}.log`;
-  Deno.writeTextFileSync(logFile, line + "\n", { append: true, create: true });
+  const logFile = `${LOGS_PATH}/${getYYYYMMDD()}.log`;
+  appendLogLine(logFile, line);
 }

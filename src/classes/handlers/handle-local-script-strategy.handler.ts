@@ -62,7 +62,7 @@ export async function handleLocalScriptStrategy(
       const configFilePath = (config as Record<string, unknown>)
         .configFilePath as string | undefined;
 
-      const { outMessage, codeFilePath } = await tsExecute(config.code, {
+      const { outMessage, result } = await tsExecute(config.code, {
         timeout: config.timeout ?? 10_000,
         cwd: new URL(workspacePath),
         configFilePath,
@@ -73,6 +73,7 @@ export async function handleLocalScriptStrategy(
           allowNet: config.allowedDomains,
           allowedPackages: config.allowedPackages,
           allowedExecutables: config.allowedAppsToExecute ?? [],
+          allowedEnvironments: config.allowedEnvironments ?? [],
         },
         invoke: {
           function: "toolHandler",
@@ -80,18 +81,16 @@ export async function handleLocalScriptStrategy(
         },
       });
 
-      writeLog("Deno.removeSync(codeFilePath);");
-
-      Deno.removeSync(codeFilePath);
-
-      writeLog("return JSON.parse(outMessage);");
       writeLog(outMessage, LogLevel.CRITICAL);
+      writeLog({ result }, LogLevel.CRITICAL);
 
-      const lastLine = outMessage.split("\n").at(-1);
+      if (result === undefined) {
+        throw new Error(
+          "Tool handler returned undefined or a non-JSON-serializable value.",
+        );
+      }
 
-      writeLog({ lastLine }, LogLevel.WARNING);
-
-      return JSON.parse(lastLine!);
+      return result;
     } catch (e) {
       crashIfNot(false, {
         code: INTERNAL_ERROR,

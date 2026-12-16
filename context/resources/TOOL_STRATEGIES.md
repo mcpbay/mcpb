@@ -95,8 +95,8 @@ Executes TypeScript code in a Deno subprocess with sandboxed permissions.
    - TypeScript code from config.code
    - Permissions from context.json
    - Invoke: { function: "toolHandler", arguments: [fixedArgs] }
-6. Deno subprocess runs the code
-7. Last line of stdout is parsed as JSON
+6. Deno subprocess runs the code; the wrapper prints the result on stdout after a unique result marker
+7. `tsExecute()` extracts that marked result (`result`) separately from regular console output (`outMessage`)
 8. Returns the parsed result
 ```
 
@@ -123,7 +123,7 @@ The `tsExecute()` function in `src/utils/ts-execute.util.ts`:
 
 1. If no `configFilePath`: removes static imports from the code (since `--config` isn't used)
 2. Replaces `import()` with `_mcpb_import()` — a sandboxed import function that checks against `allowedPackages`
-3. Appends invocation code to call `toolHandler()` and JSON.stringify the result
+3. Appends invocation code to call `toolHandler()` and print the result after a unique marker
 4. Writes the modified code to a temp file
 5. Spawns `deno run` with calculated permissions:
    - `--allow-read=./,<tempDir>` (if allowRead)
@@ -134,7 +134,7 @@ The `tsExecute()` function in `src/utils/ts-execute.util.ts`:
    - `--allow-env=TMPDIR,TMP,TEMP`
    - `--unstable-kv`
 6. Kills the process after `timeout` (SIGKILL)
-7. Returns `{ outMessage, codeFilePath }`
+7. Returns `{ outMessage, result, codeFilePath }`
 
 ### Sandbox Security
 

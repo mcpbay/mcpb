@@ -25,17 +25,18 @@ mcpbay-mcpb/
       resources/
       prompts/
   src/
+    api/schema.d.ts              # Auto-generated OpenAPI types
     commands/                    # CLI command handlers
     classes/                     # Core classes
-    handlers/                    # Tool execution strategy handlers
-    schemas/                     # JSON Schema definitions
-    types/                       # Auto-generated OpenAPI types
+      handlers/                  # Tool execution strategy handlers
+      schemas/                   # JSON Schema definitions for built-in tools
+      types/                     # Strategy handler context type
     constants/                   # Configuration constants
     enums/                       # Enumerations
     interfaces/                  # TypeScript interfaces
-    utils/                       # 35+ utility functions
+    types/                       # Domain types (tools, contexts, permissions)
+    utils/                       # Utility functions
     validators/                  # Validation utilities
-    api/schema.d.ts              # Auto-generated OpenAPI types
   tests/                         # Test files and fixtures
   local_scripts/                 # Platform-specific build/install scripts
 ```
@@ -129,7 +130,7 @@ MCP Client calls tool "some_tool" with args
   |       Calls tsExecute() with the tool's TypeScript code
   |       Removes static imports, injects sandboxed import function
   |       Spawns deno run with calculated permissions
-  |       Returns JSON-parsed result
+  |       Extracts the marked JSON result from stdout
   |
   +-- Returns ToolCallResponse to MCP client
 ```
@@ -138,7 +139,7 @@ MCP Client calls tool "some_tool" with args
 
 ### McpServerContext (`src/classes/mcp-server-context.class.ts`)
 - Implements `IContextModel` from `@mcpbay/easy-mcp-server`
-- Manages the full lifecycle: tools, resources, prompts, cooldowns, cache, variables
+- Manages the full lifecycle: tools, resources, prompts, placeholders, variables (per-tool caching and cooldowns live in the loaded context closures)
 - Handles 3 built-in tools: `mcpb_load_contexts`, `mcpb_list_resources`, `mcpb_read_resource`
 - Provides `executeShellCommand()` for running OS commands
 - Placeholder system: `{{TEMP}}`, `{{CWD}}`, `{{WORKSPACE}}`, `{{PROJECT_ROOT}}`, `{{REPO_ROOT}}`
