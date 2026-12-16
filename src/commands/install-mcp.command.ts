@@ -3,6 +3,8 @@ import { writeJsonToFile } from "../utils/write-json-to-file.util.ts";
 import { isKebabCase } from "../validators/is-kebab-case.validator.ts";
 import { deepPatchObject } from "../utils/deep-patch-object.util.ts";
 import { readOrCreateJsonFile } from "../utils/read-or-create-json-file.util.ts";
+import { setupEnvFile } from "../utils/setup-env-file.util.ts";
+import { getMinimumDependencyAgeArguments } from "../utils/minimum-dependency-age.util.ts";
 
 export enum InstallMCPTarget {
   CLAUDE_CODE = "claudecode",
@@ -52,12 +54,23 @@ function installMcpbMcpToTarget(args: IInstallMcpbMcpToTargetArguments) {
   console.log(`MCPB MCP installed in ${aiToolName} as \`${mcpName}\`.`);
 }
 
-function installMcpToClaudeCode(mcpName: string, global?: boolean) {
+function getStartMcpArguments(minDepAge?: string) {
+  const minDepAgeArguments = getMinimumDependencyAgeArguments(minDepAge);
+  const args = ["start-mcp", ...minDepAgeArguments];
+
+  return args;
+}
+
+function installMcpToClaudeCode(
+  mcpName: string,
+  global?: boolean,
+  minDepAge?: string,
+) {
   const mcpbMcpConfig = {
     mcpServers: {
       [mcpName]: {
         command: "mcpb",
-        args: ["start-mcp"]
+        args: getStartMcpArguments(minDepAge),
       }
     }
   };
@@ -73,7 +86,11 @@ function installMcpToClaudeCode(mcpName: string, global?: boolean) {
   });
 }
 
-function installMcpToOpenCode(mcpName: string, global?: boolean) {
+function installMcpToOpenCode(
+  mcpName: string,
+  global?: boolean,
+  minDepAge?: string,
+) {
   const mcpbMcpConfig = {
     "$schema": "https://opencode.ai/config.json",
     mcp: {
@@ -82,7 +99,7 @@ function installMcpToOpenCode(mcpName: string, global?: boolean) {
         type: "local",
         command: [
           "mcpb",
-          "start-mcp",
+          ...getStartMcpArguments(minDepAge),
         ],
         environment: {}
       }
@@ -100,12 +117,16 @@ function installMcpToOpenCode(mcpName: string, global?: boolean) {
   });
 }
 
-function installMcpToCursor(mcpName: string, global?: boolean) {
+function installMcpToCursor(
+  mcpName: string,
+  global?: boolean,
+  minDepAge?: string,
+) {
   const mcpbMcpConfig = {
     mcpServers: {
       [mcpName]: {
         command: "mcpb",
-        args: ["start-mcp"],
+        args: getStartMcpArguments(minDepAge),
       }
     }
   };
@@ -125,7 +146,12 @@ export function installMcpCommand(
   target: InstallMCPTarget,
   options: Record<string, string>,
 ) {
-  const { mcpName = "mcpb", scope = McpScope.PROJECT } = options;
+  const {
+    mcpName = "mcpb",
+    scope = McpScope.PROJECT,
+    minimumDependencyAge: minDepAge,
+  } = options;
+  const createEnv = "createEnv" in options;
   const isGlobalScope = scope === McpScope.GLOBAL;
   const intallers = {
     [InstallMCPTarget.CLAUDE_CODE]: installMcpToClaudeCode,
@@ -138,9 +164,21 @@ export function installMcpCommand(
     return;
   }
 
-  if (intallers[target]) {
-    intallers[target](mcpName, isGlobalScope);
-  } else {
+  if (!intallers[target]) {
     console.log(`Invalid target \`${target}\`.`);
+    return;
   }
+
+  intallers[target](mcpName, isGlobalScope, minDepAge);
+
+  if (!createEnv) {
+    return;
+  }
+
+  if (isGlobalScope) {
+    console.log("The `--create-env` option only applies to `project` scope; no environment file was created.");
+    return;
+  }
+
+  setupEnvFile();
 }

@@ -5,13 +5,15 @@ import { loadContextsFromConfigFile } from "../utils/load-contexts-from-config-f
 import { writeLog } from "../utils/write-log.util.ts";
 
 export async function startMcpCommand(options: Record<string, any>) {
-  const { config: configPath } = options;
+  const { config: configPath, minimumDependencyAge: minDepAge } = options;
   try {
-    const contexts = await loadContextsFromConfigFile(configPath, false);
+    const contexts = await loadContextsFromConfigFile(configPath, false, {
+      minDepAge,
+    });
 
     writeLog(contexts);
 
-    const context = new McpServerContext(contexts);
+    const context = new McpServerContext(contexts, { minDepAge });
     const transport = new StdioTransport();
     const mcpServer = new EasyMCPServer(transport, context, {});
 

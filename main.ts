@@ -14,6 +14,7 @@ import {
   McpScope,
 } from "./src/commands/install-mcp.command.ts";
 import { CONFIG_FILE_PATH } from "./src/constants/config-file-path.constant.ts";
+import { ENV_FILE_PATH } from "./src/constants/env-file-path.constant.ts";
 
 const program = new Command();
 const version = getVersion();
@@ -28,11 +29,20 @@ const forceOption = new Option(
   "Forces the action.",
 );
 
-const debugOption = new Option(
-  "-d, --debug <path>",
-  "Path to the debug file.",
-)
-  .default("./logs/mcpb.log");
+const minDependencyAgeOption = new Option(
+  "--min-dep-age, --minimum-dependency-age <value>",
+  "Minimum age for npm/JSR dependencies. Defaults to `0` (disabled) so contexts with recently published dependencies keep loading. Accepts minutes, ISO-8601 durations, RFC3339 timestamps, or `0` to disable it (e.g. `120`, `P2D`, `0`).",
+);
+
+const envValuesOption = new Option(
+  "--env-values <values>",
+  "Comma-separated KEY=value pairs to set in the context environment section.",
+);
+
+const createEnvOption = new Option(
+  "--create-env",
+  `Creates a \`${ENV_FILE_PATH}\` environment file and links it in the config file if it does not exist.`,
+);
 
 clearUpdateScriptFile();
 await validateVersion();
@@ -48,6 +58,7 @@ program
     "Injects the MCPB prompt to `CLAUDE.md` file.",
     Boolean,
   )
+  .addOption(createEnvOption)
   .action(initCommand);
 
 program
@@ -62,7 +73,6 @@ const closeInQuotes = (text: string) => `\`${text}\``;
 const connectToChoises = Object.values(InstallMCPTarget);
 const availableTargets = connectToChoises.map(closeInQuotes).join(", ");
 const scopeChoises = Object.values(McpScope);
-const availableScopes = scopeChoises.join(", ");
 const scopeOption = new Option(
   "--scope <scope>",
   `The scope where the MCP will be installed.`,
@@ -78,6 +88,8 @@ program
   )
   .option("--mcp-name <name>", "The name of the MCP server.")
   .addOption(scopeOption)
+  .addOption(createEnvOption)
+  .addOption(minDependencyAgeOption)
   .action(installMcpCommand);
 
 program
@@ -85,6 +97,8 @@ program
   .description("Install a new context from a slug or GitHub URL. Supports GitHub HTTPS, SSH, and github:// URIs.")
   .addOption(configOption)
   .addOption(forceOption)
+  .addOption(envValuesOption)
+  .addOption(minDependencyAgeOption)
   .action(addCommand);
 
 program
@@ -97,15 +111,23 @@ program
   .command("contexts-info")
   .description("Displays information about all installed contexts, tools, prompts, resources, names, versions, and permissions.")
   .addOption(configOption)
+  .addOption(minDependencyAgeOption)
   .action(contextsInfoCommand);
 
 program
   .command("start-mcp")
   .addOption(configOption)
+  .addOption(minDependencyAgeOption)
   .description(
     "Initializes the MCP server with all the previously installed contexts.",
   )
   .action(startMcpCommand);
 
-program
-  .parse();
+try {
+  await program.parseAsync();
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+
+  console.error(`error: ${message}`);
+  Deno.exit(1);
+}

@@ -1,6 +1,7 @@
 import { dirname } from "@std/path";
 import { removeStaticImports } from "./remove-static-imports.util.ts";
 import { tempFile } from "./temp-file.util.ts";
+import { getMinimumDependencyAgeArguments } from "./minimum-dependency-age.util.ts";
 
 export interface ITSExecuteOptions {
   cwd: URL | string;
@@ -13,6 +14,10 @@ export interface ITSExecuteOptions {
   };
   timeout: number;
   configFilePath?: string;
+  /**
+   * Minimum age for npm/JSR dependencies, forwarded to Deno's `--min-dep-age`.
+   */
+  minDepAge?: string;
   invoke?: {
     function: string;
     arguments: unknown[];
@@ -20,7 +25,7 @@ export interface ITSExecuteOptions {
 }
 
 export async function tsExecute(code: string, options: ITSExecuteOptions) {
-  const { permissions, timeout, invoke, configFilePath } = options;
+  const { permissions, timeout, invoke, configFilePath, minDepAge } = options;
   const args: string[] = ["run"];
 
   if (!configFilePath) {
@@ -75,6 +80,8 @@ if(_mcpb_result !== undefined) {
   if (permissions.allowedExecutables.length) {
     args.push(`--allow-run=${permissions.allowedExecutables.join(",")}`);
   }
+
+  args.push(...getMinimumDependencyAgeArguments(minDepAge));
 
   if (configFilePath) {
     args.push(`--config=${configFilePath}`);

@@ -5,6 +5,7 @@ import { exists } from "../utils/exists.util.ts";
 import { getAgentsMdPath } from "../utils/get-agents-md-path.util.ts";
 import { getClaudeMdPath } from "../utils/get-claude-md-path.util.ts";
 import { saveConfiFile } from "../utils/save-config-file.util.ts";
+import { setupEnvFile } from "../utils/setup-env-file.util.ts";
 
 const DEFAULT_AGENTS_MD_CONTENT = `
 Before any task you will perform execute the following guidelines:
@@ -24,6 +25,7 @@ function isMDPresent(mdPath: string) {
 
 export function initCommand(options: Record<string, unknown>) {
   const withClaude = "withClaude" in options;
+  const createEnv = "createEnv" in options;
   const agentsMdPath = getAgentsMdPath();
   const claudeMdPath = getClaudeMdPath();
   const isClaudeMdPresent = isMDPresent(claudeMdPath);
@@ -65,7 +67,10 @@ export function initCommand(options: Record<string, unknown>) {
     checkConfigFileExists();
     console.log("MCPB CLI project already initialized.");
   } catch {
-    saveConfiFile({ imports: {} });
+    if (!createEnv) {
+      saveConfiFile({ imports: {} });
+    }
+
     console.log("MCPB CLI project initialized!");
     console.log("");
     console.log("Check the marketplace to start using contexts:");
@@ -79,5 +84,9 @@ export function initCommand(options: Record<string, unknown>) {
       "If you didn't install the MCPB MCP server on your AI tool, you can install it using the `mcpb install-mcp` command.",
     );
     console.log("For Claude Code: `mcpb install-mcp claudecode`");
+  }
+
+  if (createEnv) {
+    setupEnvFile();
   }
 }

@@ -1,5 +1,10 @@
 import { type IMcpPackage } from "../interfaces/mcp-package.interface.ts";
 import { MCPContext, fixImports, type IDenoJson } from "@mcpbay/contexts-manager";
+import type { IContextEnvMetadata } from "../types/context-env-metadata.type.ts";
+import {
+  createContextEnvMetadata,
+  readContextEnvMetadataFromContextSource,
+} from "./context-env-metadata.util.ts";
 import { exists } from "./exists.util.ts";
 import { loadConfigFile } from "./load-config-file.util.ts";
 import { saveConfiFile } from "./save-config-file.util.ts";
@@ -7,6 +12,7 @@ import { getAgentsMdPath } from "./get-agents-md-path.util.ts";
 import { MdManager } from "../classes/md-manager.class.ts";
 import { readJsonFromFile } from "./read-json-from-file.util.ts";
 import { writeJsonToFile } from "./write-json-to-file.util.ts";
+import { getMinimumDependencyAgeArguments } from "./minimum-dependency-age.util.ts";
 
 export interface IInstallContextFromDiskOptions {
   configPath: string;
@@ -14,10 +20,21 @@ export interface IInstallContextFromDiskOptions {
   config?: IMcpPackage;
   force?: boolean;
   silent?: boolean;
+  /**
+   * Minimum age for npm/JSR dependencies, forwarded to Deno's `--min-dep-age`.
+   */
+  minDepAge?: string;
 }
 
 export interface IInstallContextFromDiskResponse {
+  /**
+   * `true` when the installed context contains TypeScript tools.
+   */
   hasTypeScriptScripts: boolean;
+  /**
+   * Variables declared by the context, used to write its env section.
+   */
+  envMetadata?: IContextEnvMetadata;
 }
 
 function copyDir(src: string, dest: string) {
@@ -35,39 +52,6 @@ function copyDir(src: string, dest: string) {
   }
 }
 
-function findContextRoot(context: {
-  tools?: { path?: string; configFilePath?: string; }[];
-  resources?: { path?: string; configFilePath?: string; }[];
-}): string | null {
-  for (const tool of context.tools ?? []) {
-    if (tool.path) {
-      const parts = tool.path.replace(/\\/g, "/").split("/");
-      if (parts.length >= 2) {
-        return parts.slice(0, -2).join("/");
-      }
-    }
-    if (tool.configFilePath) {
-      const parts = tool.configFilePath.replace(/\\/g, "/").split("/");
-      return parts.slice(0, -1).join("/");
-    }
-  }
-
-  for (const resource of context.resources ?? []) {
-    if (resource.path) {
-      const parts = resource.path.replace(/\\/g, "/").split("/");
-      if (parts.length >= 2) {
-        return parts.slice(0, -2).join("/");
-      }
-    }
-    if (resource.configFilePath) {
-      const parts = resource.configFilePath.replace(/\\/g, "/").split("/");
-      return parts.slice(0, -1).join("/");
-    }
-  }
-
-  return null;
-}
-
 export async function installContextFromDisk(
   source: string,
   options: IInstallContextFromDiskOptions,
@@ -75,7 +59,7 @@ export async function installContextFromDisk(
   const { configPath, contextModulesPath, force } = options;
   const config = options.config ?? loadConfigFile(options.configPath);
 
-  const logMessage = (...args: any) => {
+  const logMessage = (...args: unknown[]) => {
     if (options?.silent) {
       return;
     }
@@ -97,7 +81,7 @@ export async function installContextFromDisk(
       allowedExecutables: [],
       allowedEnvironments: [],
     },
-    extraArguments: [],
+    extraArguments: getMinimumDependencyAgeArguments(options.minDepAge),
     timeout: 30000,
   });
 
@@ -109,12 +93,21 @@ export async function installContextFromDisk(
     throw new Error("The context.json must have a valid `name` field.");
   }
 
+  const envMetadata = readContextEnvMetadataFromContextSource(source, slug) ??
+    createContextEnvMetadata({
+      slug,
+      version,
+      description: contextConfig.description,
+      variables: [],
+      allowedEnvironments: contextConfig.deno?.permissions?.allowedEnvironments,
+    });
+
   if (config.imports[slug] && !force) {
     logMessage(`Context "${slug}" already exists.`);
     logMessage(`Use \`--force\` to force the context installation.`);
     context.dispose();
 
-    return { hasTypeScriptScripts: context.tools.length > 0 };
+    return { hasTypeScriptScripts: context.tools.length > 0, envMetadata };
   }
 
   const contextFolderPath = `${contextModulesPath}/${slug}/${version}`;
@@ -129,7 +122,7 @@ export async function installContextFromDisk(
       logMessage(`Use \`--force\` to force the context installation.`);
       context.dispose();
 
-      return { hasTypeScriptScripts: context.tools.length > 0 };
+      return { hasTypeScriptScripts: context.tools.length > 0, envMetadata };
     }
 
     Deno.removeSync(contextFolderPath, { recursive: true });
@@ -174,7 +167,7 @@ export async function installContextFromDisk(
     logMessage(`AGENTS.md content detected for context '${slug}'.`);
     logMessage(`Injecting '${slug}' content into 'AGENTS.md' file.`);
 
-    mdManager.updateOrCreateSection(
+    mdManager.creteIfNotExists().updateOrCreateSection(
       contextVersionPromptTitle,
       context.agents,
       {
@@ -190,5 +183,5 @@ export async function installContextFromDisk(
 
   const hasTypeScriptScripts = context.tools.length > 0;
 
-  return { hasTypeScriptScripts };
+  return { hasTypeScriptScripts, envMetadata };
 }

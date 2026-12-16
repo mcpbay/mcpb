@@ -61,9 +61,11 @@ function formatJson(data: Record<string, unknown>): string {
 }
 
 export async function contextsInfoCommand(options: Record<string, any>) {
-  const { config: configPath } = options;
+  const { config: configPath, minimumDependencyAge: minDepAge } = options;
 
-  const contexts = await loadContextsFromConfigFile(configPath, false);
+  const contexts = await loadContextsFromConfigFile(configPath, false, {
+    minDepAge,
+  });
 
   if (contexts.length === 0) {
     console.log("No contexts installed.");
