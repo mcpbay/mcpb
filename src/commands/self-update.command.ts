@@ -1,12 +1,10 @@
 import { getVersion } from "../utils/get-version.util.ts";
 import { compareVersions } from "../utils/compare-versions.util.ts";
 import { ArchitectureType, getOs, OSType } from "../utils/get-os.util.ts";
-import { generateUpdateScriptFile } from "../utils/generate-update-script-file.util.ts";
 import { getCurrentExecutableDirPath } from "../utils/get-current-executable-dir-path.util.ts";
 import { exists } from "../utils/exists.util.ts";
 import { sleep } from "../utils/sleep.util.ts";
 import { downloadFileWithProgress } from "../utils/download-file-with-progress.util.ts";
-import * as path from "jsr:@std/path";
 
 // [BY-AI] Represents the structure of a GitHub release response from the API
 interface IGitHubRelease {
@@ -39,48 +37,6 @@ function getUpdateFilePath() {
     (getOs()[0] === OSType.WINDOWS ? ".exe" : "");
 
   return updateFilePath;
-}
-
-function isUpdateExecutablePresent() {
-  const updateFilePath = getUpdateFilePath();
-  const isUpdateExecutablePresentInDisk = exists(updateFilePath);
-
-  return isUpdateExecutablePresentInDisk;
-}
-
-async function getUpdateFileVersion() {
-  const updateFilePath = getUpdateFilePath();
-  const executableDir = getCurrentExecutableDirPath();
-  const args = ["-v"];
-
-  const command = new Deno.Command(updateFilePath, {
-    cwd: executableDir,
-    stdin: "null",
-    stderr: "null",
-    args: args,
-  });
-
-  const { stdout: versionBuffer, success } = await command.output();
-  const version = new TextDecoder().decode(versionBuffer).trim();
-
-  if (!success) {
-    return null;
-  }
-
-  return version;
-}
-
-function executeUpdateScript() {
-  const scriptPath = generateUpdateScriptFile();
-  const executableDir = getCurrentExecutableDirPath();
-  const command = new Deno.Command(scriptPath, {
-    stdin: "null",
-    stdout: "null",
-    stderr: "null",
-    cwd: executableDir,
-  });
-
-  command.spawn();
 }
 
 async function getExecutableResponse(filePath: string, args?: string[]) {
@@ -146,19 +102,8 @@ const INTERNAL_SELF_REPLACE_INTENTION =
 const INTERNAL_DELETE_UPDATE_INTENTION =
   "4614572bf3a97ad5d693bb9ee5ab710caf38dd5aa4e0b67f60c0d5ead7a36670";
 
-function writeLog(text: string) {
-  return;
-  const currentDir = getCurrentExecutableDirPath();
-  const currentExecutableName = path.basename(Deno.execPath()).replace(
-    ".exe",
-    "",
-  );
-  const logFilePath = `${currentDir}/${currentExecutableName}.log`;
-
-  Deno.writeTextFileSync(logFilePath, text + "\n", {
-    append: true,
-    create: true,
-  });
+function writeLog(_text: string) {
+  // Logging is intentionally disabled for self-update.
 }
 
 /**

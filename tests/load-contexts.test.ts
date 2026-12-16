@@ -14,7 +14,9 @@ Deno.test("loadContextsFromConfigFile - should load all old JSON format contexts
   assertEquals(gitChangelog.tools.length, 1);
   assertEquals(gitChangelog.tools[0].name, "git_changelog_manager");
 
-  const projectMetadata = contexts.find((c) => c.slug === "project-metadata-manager")!;
+  const projectMetadata = contexts.find((c) =>
+    c.slug === "project-metadata-manager"
+  )!;
   assertEquals(projectMetadata.version, "1.0.0");
   assertEquals(projectMetadata.tools.length, 1);
   assertEquals(projectMetadata.tools[0].name, "project_metadata_manager");
@@ -27,13 +29,34 @@ Deno.test("loadContextsFromConfigFile - should load all old JSON format contexts
 
 Deno.test("loadContext - should load each old JSON context individually", async () => {
   const paths = [
-    { slug: "git-changelog", version: "1.0.0", toolCount: 1, resourceCount: 0, promptCount: 0 },
-    { slug: "project-metadata-manager", version: "1.0.0", toolCount: 1, resourceCount: 0, promptCount: 0 },
-    { slug: "typescript-utilities", version: "1.0.4", toolCount: 0, resourceCount: 3, promptCount: 0 },
+    {
+      slug: "git-changelog",
+      version: "1.0.0",
+      toolCount: 1,
+      resourceCount: 0,
+      promptCount: 0,
+    },
+    {
+      slug: "project-metadata-manager",
+      version: "1.0.0",
+      toolCount: 1,
+      resourceCount: 0,
+      promptCount: 0,
+    },
+    {
+      slug: "typescript-utilities",
+      version: "1.0.4",
+      toolCount: 0,
+      resourceCount: 3,
+      promptCount: 0,
+    },
   ];
 
-  for (const { slug, version, toolCount, resourceCount, promptCount } of paths) {
-    const contextPath = new URL(`context_modules/${slug}/${version}.json`, import.meta.url).href;
+  for (
+    const { slug, version, toolCount, resourceCount, promptCount } of paths
+  ) {
+    const contextPath =
+      new URL(`context_modules/${slug}/${version}.json`, import.meta.url).href;
 
     const text = await Deno.readTextFile(new URL(contextPath));
     const context = JSON.parse(text) as ContextVersion;

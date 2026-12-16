@@ -5,10 +5,27 @@ import { exists } from "./exists.util.ts";
 import { writeLog } from "./write-log.util.ts";
 import { getDirname } from "./get-dirname.util.ts";
 import { readJsonFromFile } from "./read-json-from-file.util.ts";
-import { type IContextConfig, type ITSExecuteOptions, MCPContext } from "@mcpbay/contexts-manager";
+import {
+  type IContextConfig,
+  type ITSExecuteOptions,
+  MCPContext,
+} from "@mcpbay/contexts-manager";
 import { isContextProjectFolder } from "@mcpbay/contexts-manager";
-import { ComputablePrompt, ComputableResource, ComputableTool, ILoadableServerContext } from "../classes/mcp-server-context.class.ts";
-import { CrashIfNotArguments, IPromptArgument, IPromptMessage, IResourceContent, IToolsCallResponse, PromptsGetResponse, ToolCallResponse } from "@mcpbay/easy-mcp-server/types";
+import {
+  ComputablePrompt,
+  ComputableResource,
+  ComputableTool,
+  ILoadableServerContext,
+} from "../classes/mcp-server-context.class.ts";
+import {
+  CrashIfNotArguments,
+  IPromptArgument,
+  IPromptMessage,
+  IResourceContent,
+  IToolsCallResponse,
+  PromptsGetResponse,
+  ToolCallResponse,
+} from "@mcpbay/easy-mcp-server/types";
 import { LogLevel, Role } from "@mcpbay/easy-mcp-server/enums";
 import { objectPick } from "./object-pick.util.ts";
 import { applyArgs } from "./apply-args.util.ts";
@@ -36,13 +53,18 @@ export interface ILoadContextOptions {
   minDepAge?: string;
 }
 
-async function loadContextFromDirectory(contextPath: string, options: ILoadContextOptions) {
+async function loadContextFromDirectory(
+  contextPath: string,
+  options: ILoadContextOptions,
+) {
   const mcpConfig = loadConfigFile(options.configPath, { reload: false });
   const contextJsonPath = `${contextPath}/context.json`;
   const config = readJsonFromFile<IContextConfig>(contextJsonPath);
   const context = new MCPContext();
 
-  writeLog({ envFilePath: mcpConfig.envFile ? resolvePath(mcpConfig.envFile) : void 0 });
+  writeLog({
+    envFilePath: mcpConfig.envFile ? resolvePath(mcpConfig.envFile) : void 0,
+  });
 
   const tsOptions: ITSExecuteOptions = {
     envFilePath: mcpConfig.envFile ? resolvePath(mcpConfig.envFile) : void 0,
@@ -60,7 +82,7 @@ async function loadContextFromDirectory(contextPath: string, options: ILoadConte
       allowedPackages: config.deno?.permissions?.allowedPackages ?? [],
       allowedExecutables: config.deno?.permissions?.allowedExecutables ?? [],
       allowedEnvironments: config.deno?.permissions?.allowedEnvironments ?? [],
-    }
+    },
   };
 
   await context.loadContext(contextPath, tsOptions);
@@ -69,7 +91,6 @@ async function loadContextFromDirectory(contextPath: string, options: ILoadConte
 
   return { context, config, options: tsOptions };
 }
-
 
 const catchLogs = (_args: CrashIfNotArguments) => {
   writeLog(`EVENT [onInitialize] Exception`, LogLevel.ERROR);
@@ -96,7 +117,9 @@ export async function loadContext(
     writeLog(`loadContext: exists(${contextJsonPath})`);
     const memoizer = new Memoizer();
     const temporizer = new Temporizer();
-    const contextVersion: ContextVersion = readJsonFromFile<ContextVersion>(contextJsonPath);
+    const contextVersion: ContextVersion = readJsonFromFile<ContextVersion>(
+      contextJsonPath,
+    );
     const result: ILoadableServerContext = {
       id: contextVersion.context.id,
       name: contextVersion.context.name,
@@ -112,41 +135,47 @@ export async function loadContext(
           title: prompt.title,
           execute: async (args): Promise<PromptsGetResponse> => {
             return {
-              messages:
-                prompt.messages.map<IPromptMessage>(message => objectPick(message, ['role', 'content']) as IPromptMessage)
-                  .map(message => {
-                    if (message.content.type === "text") {
-                      message.content.text = applyArgs(message.content.text, args);
-                    }
+              messages: prompt.messages.map<IPromptMessage>((message) =>
+                objectPick(message, ["role", "content"]) as IPromptMessage
+              )
+                .map((message) => {
+                  if (message.content.type === "text") {
+                    message.content.text = applyArgs(
+                      message.content.text,
+                      args,
+                    );
+                  }
 
-                    return message;
-                  }),
+                  return message;
+                }),
               description: prompt.description,
             };
           },
         };
       }),
-      resources: contextVersion.resources.map((resource): ComputableResource => {
-        return {
-          id: resource.id,
-          name: resource.name,
-          description: resource.description,
-          mimeType: resource.mimeType ?? "text/markdown",
-          title: resource.title,
-          uri: resource.uri,
-          execute: async (): Promise<IResourceContent[]> => {
-            return [
-              {
-                text: resource.text ?? void 0,
-                // @ts-ignore: set text value if exists.
-                blob: resource.blob ?? void 0,
-                mimeType: resource.mimeType,
-                uri: resource.uri
-              }
-            ];
-          }
-        };
-      }),
+      resources: contextVersion.resources.map(
+        (resource): ComputableResource => {
+          return {
+            id: resource.id,
+            name: resource.name,
+            description: resource.description,
+            mimeType: resource.mimeType ?? "text/markdown",
+            title: resource.title,
+            uri: resource.uri,
+            execute: async (): Promise<IResourceContent[]> => {
+              return [
+                {
+                  text: resource.text ?? void 0,
+                  // @ts-ignore: set text value if exists.
+                  blob: resource.blob ?? void 0,
+                  mimeType: resource.mimeType,
+                  uri: resource.uri,
+                },
+              ];
+            },
+          };
+        },
+      ),
       tools: contextVersion.tools.map((tool): ComputableTool => {
         return {
           id: tool.id,
@@ -155,7 +184,11 @@ export async function loadContext(
           title: tool.title,
           inputSchema: tool.inputSchema ?? {},
           outputSchema: tool.outputSchema ?? {},
-          execute: async (args, options, serverContext): Promise<ToolCallResponse> => {
+          execute: async (
+            args,
+            _options,
+            serverContext,
+          ): Promise<ToolCallResponse> => {
             const { execution } = tool;
             const platform = os.platform();
 
@@ -173,7 +206,11 @@ export async function loadContext(
               const { id: toolId } = tool;
 
               if (config.deterministic) {
-                const cachedResponse = memoizer.get([toolId, strategyId, JSON.stringify(args)]);
+                const cachedResponse = memoizer.get([
+                  toolId,
+                  strategyId,
+                  JSON.stringify(args),
+                ]);
 
                 if (cachedResponse) {
                   const response =
@@ -196,7 +233,7 @@ export async function loadContext(
                 args,
                 catchLogs,
                 platform,
-                tool
+                tool,
               } satisfies StrategyHandlerContext;
 
               if (strategy.type === "local") {
@@ -227,11 +264,13 @@ export async function loadContext(
 
                 temporizer.start(tool.name, tool.cooldownMs);
 
-                const localScriptStrategyResponse = await handleLocalScriptStrategy
-                  .call(serverContext, context);
+                const localScriptStrategyResponse =
+                  await handleLocalScriptStrategy
+                    .call(serverContext, context);
 
                 if (
-                  localScriptStrategyResponse === true || !localScriptStrategyResponse
+                  localScriptStrategyResponse === true ||
+                  !localScriptStrategyResponse
                 ) {
                   continue;
                 }
@@ -256,7 +295,7 @@ export async function loadContext(
               message: `Any strategy satisfied.`,
               catch: catchLogs,
             });
-          }
+          },
         };
       }),
     };
@@ -267,9 +306,12 @@ export async function loadContext(
   if (isContextProjectFolder(contextDirPath)) {
     writeLog(`loadContext: isContextProjectFolder(${contextDirPath})`);
 
-    const { context, config: contextFile, options: tsOptions } = await loadContextFromDirectory(contextDirPath, options);
+    const { context, config: contextFile, options: tsOptions } =
+      await loadContextFromDirectory(contextDirPath, options);
 
-    writeLog(`loadContext: after const context = await loadContextFromDirectory(${contextDirPath});`);
+    writeLog(
+      `loadContext: after const context = await loadContextFromDirectory(${contextDirPath});`,
+    );
     writeLog(`loadContext: close return of (${contextDirPath})`);
     return {
       id: 0,
@@ -285,11 +327,22 @@ export async function loadContext(
           title: tool.title,
           inputSchema: tool.inputSchema ?? {},
           outputSchema: tool.outputSchema ?? {},
-          execute: async (args, options, serverContext): Promise<ToolCallResponse> => {
-            const result = await context.executeTool(tool.name, args, tsOptions);
+          execute: async (
+            args,
+            _options,
+            _serverContext,
+          ): Promise<ToolCallResponse> => {
+            const result = await context.executeTool(
+              tool.name,
+              args,
+              tsOptions,
+            );
 
-            return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result as Record<string, unknown> };
-          }
+            return {
+              content: [{ type: "text", text: JSON.stringify(result) }],
+              structuredContent: result as Record<string, unknown>,
+            };
+          },
         };
       }),
       prompts: context.prompts.map((prompt): ComputablePrompt => {
@@ -299,10 +352,20 @@ export async function loadContext(
           description: prompt.description,
           title: prompt.title,
           execute: async (args): Promise<PromptsGetResponse> => {
-            const result = await context.consumePrompt(prompt.name, args, tsOptions);
+            const result = await context.consumePrompt(
+              prompt.name,
+              args,
+              tsOptions,
+            );
 
-            return { messages: [{ role: Role.ASSISTANT, content: { type: "text", text: result } }], description: "" };
-          }
+            return {
+              messages: [{
+                role: Role.ASSISTANT,
+                content: { type: "text", text: result },
+              }],
+              description: "",
+            };
+          },
         };
       }),
       resources: context.resources.map((resource): ComputableResource => {
@@ -313,7 +376,7 @@ export async function loadContext(
           title: resource.title,
           mimeType: resource.mimeType,
           uri: resource.uri,
-          execute: async (serverContext): Promise<IResourceContent[]> => {
+          execute: async (_serverContext): Promise<IResourceContent[]> => {
             const result = await context.readResource(resource.name, tsOptions);
 
             return [{
@@ -321,9 +384,9 @@ export async function loadContext(
               mimeType: "text/plain",
               uri: resource.uri,
             }];
-          }
+          },
         };
-      })
+      }),
     };
   }
 
@@ -346,4 +409,4 @@ export async function loadContext(
   writeLog(`DOWNLOADED: ${context}`);
 
   return loadContext(context, version, options);
-};
+}

@@ -2,7 +2,10 @@ import { dirname } from "@std/path";
 import { exists } from "./exists.util.ts";
 import { readJsonFromFile } from "./read-json-from-file.util.ts";
 
-export function readOrCreateJsonFile<T extends object>(filePath: string, json: T) {
+export function readOrCreateJsonFile<T extends object>(
+  filePath: string,
+  json: T,
+) {
   if (exists(filePath)) {
     return { created: false, json: readJsonFromFile<T>(filePath) };
   }
@@ -12,6 +15,7 @@ export function readOrCreateJsonFile<T extends object>(filePath: string, json: T
   try {
     Deno.mkdirSync(fileDir, { recursive: true });
   } catch {
+    // The directory may already exist.
   }
 
   const stringifiedJson = JSON.stringify(json, null, 2);

@@ -1,6 +1,4 @@
-import {
-  ToolCallResponse
-} from "@mcpbay/easy-mcp-server/types";
+import { ToolCallResponse } from "@mcpbay/easy-mcp-server/types";
 import { ToolStrategyLocalConfig } from "../../types/tool-strategy-local-config.type.ts";
 import { writeLog } from "../../utils/write-log.util.ts";
 import {
@@ -57,10 +55,12 @@ export async function handleLocalStrategy(
 
   crashIfNot(requiredAppsStatus.every((status) => status.exists), {
     code: INTERNAL_ERROR,
-    message: `Required apps not found: ${requiredAppsStatus
-      .filter((status) => !status.exists)
-      .map((status) => status.name)
-      .join(", ")}`,
+    message: `Required apps not found: ${
+      requiredAppsStatus
+        .filter((status) => !status.exists)
+        .map((status) => status.name)
+        .join(", ")
+    }`,
     catch: catchLogs,
   });
 
@@ -77,9 +77,13 @@ export async function handleLocalStrategy(
 
   const execution = await (async () => {
     const timeout = config.timeout ?? 1000 * 15;
-    const workingDirectory = config.workingDirectory || this.placeholders.get(ToolLocalWorkingDirectoryType.CWD)!;
+    const workingDirectory = config.workingDirectory ||
+      this.placeholders.get(ToolLocalWorkingDirectoryType.CWD)!;
     const command = this.applyVariables(
-      this.applyArgsPlaceholders(this.applyPathPlaceholders(config.commands[0]), args),
+      this.applyArgsPlaceholders(
+        this.applyPathPlaceholders(config.commands[0]),
+        args,
+      ),
       this.contexts.find((c) => c.tools.some((t) => t.id === tool.id))!.id,
     );
 
@@ -109,7 +113,7 @@ export async function handleLocalStrategy(
     });
   })();
 
-  const { stdout, stderr, code, signal, success } = execution;
+  const { stdout, stderr, code, success } = execution;
   const stdoutStr = stdout.toString();
   const stderrStr = stderr.toString();
 
@@ -158,7 +162,9 @@ export async function handleLocalStrategy(
     const jsonOutput = (() => {
       try {
         return JSON.parse(stdoutStr) as object;
-      } catch { }
+      } catch {
+        // Invalid JSON output; handled below.
+      }
 
       return null;
     })();

@@ -3,7 +3,6 @@ import {
   IContextModel,
   IContextModelOptions,
   IPrompt,
-  IPromptMessage,
   IResource,
   IResourceContent,
   IServerClientInformation,
@@ -14,11 +13,7 @@ import {
   ResourcesListResponse,
   ToolCallResponse,
 } from "@mcpbay/easy-mcp-server/types";
-import { ContextVersion } from "../types/context-version.type.ts";
 import { objectPick } from "../utils/object-pick.util.ts";
-import { Resource } from "../types/resource.type.ts";
-import { Tool } from "../types/tool.type.ts";
-import { Prompt } from "../types/prompt.type.ts";
 import { crashIfNot } from "@mcpbay/easy-mcp-server/utils";
 import {
   INTERNAL_ERROR,
@@ -30,8 +25,6 @@ import { UniversalAppChecker } from "./universal-app-checker.class.ts";
 import { camelCaseToSnakeCase } from "../utils/camel-case-to-snake-case.util.ts";
 import { writeLog } from "../utils/write-log.util.ts";
 import type { ToolStrategyLocalConfig } from "../types/tool-strategy-local-config.type.ts";
-import { handleLocalStrategy } from "./handlers/handle-local-strategy.handler.ts";
-import { handleLocalScriptStrategy } from "./handlers/handle-local-script-strategy.handler.ts";
 import { LogLevel } from "@mcpbay/easy-mcp-server/enums";
 import { isObject } from "@online/is";
 import { loadContextsFromConfigFile } from "../utils/load-contexts-from-config-file.util.ts";
@@ -56,7 +49,7 @@ export enum ToolLocalWorkingDirectoryType {
   PROJECT_ROOT = "project_root",
 }
 
-type LocalResource = IResource & { id: string; };
+type LocalResource = IResource & { id: string };
 
 const workspacePath = {
   type: "string",
@@ -109,28 +102,6 @@ const LoadContextsTool: ITool = {
   },
 };
 
-const LoadContextsToolSuccessResponse: ToolCallResponse = {
-  content: [{
-    type: "text",
-    text: JSON.stringify({ status: "completed" }),
-  }],
-  structuredContent: { status: "completed" } as Record<
-    string,
-    unknown
-  >,
-};
-
-const LoadContextsToolErrorResponse: ToolCallResponse = {
-  content: [{
-    type: "text",
-    text: JSON.stringify({ status: "failed" }),
-  }],
-  structuredContent: { status: "failed" } as Record<
-    string,
-    unknown
-  >,
-};
-
 const ListResourcesTool: ITool = {
   name: "mcpb_list_resources",
   description: "List the resources of the mcpbay MCP.",
@@ -165,18 +136,38 @@ const ReadResourceTool: ITool = {
   // }
 };
 
-const NATIVE_TOOL_MEMBERS = ["name", "title", "description", "inputSchema", "outputSchema", "execution", "annotations"] as (keyof ITool)[];
-const NATIVE_PROMPT_MEMBERS = ["name", "title", "description", "arguments"] as (keyof IPrompt)[];
-const NATIVE_RESOURCE_MEMBERS = ["name", "title", "description", "mimeType", "uri"] as (keyof IResource)[];
+const NATIVE_TOOL_MEMBERS = [
+  "name",
+  "title",
+  "description",
+  "inputSchema",
+  "outputSchema",
+  "execution",
+  "annotations",
+] as (keyof ITool)[];
+const NATIVE_RESOURCE_MEMBERS = [
+  "name",
+  "title",
+  "description",
+  "mimeType",
+  "uri",
+] as (keyof IResource)[];
 
 export interface ComputablePrompt extends IPrompt {
   id: string;
-  execute(args: Record<string, unknown>, serverContext: McpServerContext): Promise<PromptsGetResponse>;
+  execute(
+    args: Record<string, unknown>,
+    serverContext: McpServerContext,
+  ): Promise<PromptsGetResponse>;
 }
 
 export interface ComputableTool extends ITool {
   id: string;
-  execute(args: Record<string, unknown>, options: IToolContextModelOptions, serverContext: McpServerContext): Promise<ToolCallResponse>;
+  execute(
+    args: Record<string, unknown>,
+    options: IToolContextModelOptions,
+    serverContext: McpServerContext,
+  ): Promise<ToolCallResponse>;
 }
 
 export interface ComputableResource extends IResource {
@@ -244,13 +235,21 @@ export class McpServerContext implements IContextModel {
 
     this.placeholders.set(ToolLocalWorkingDirectoryType.TEMP, os.tmpdir());
     this.placeholders.set(ToolLocalWorkingDirectoryType.CWD, process.cwd());
-    this.placeholders.set(ToolLocalWorkingDirectoryType.PROJECT_ROOT, Deno.env.get("PROJECT_ROOT") ?? process.cwd());
-    this.placeholders.set(ToolLocalWorkingDirectoryType.WORKSPACE, Deno.env.get("WORKSPACE") ?? process.cwd());
-    this.placeholders.set(ToolLocalWorkingDirectoryType.REPO_ROOT, Deno.env.get("REPO_ROOT") ?? process.cwd());
+    this.placeholders.set(
+      ToolLocalWorkingDirectoryType.PROJECT_ROOT,
+      Deno.env.get("PROJECT_ROOT") ?? process.cwd(),
+    );
+    this.placeholders.set(
+      ToolLocalWorkingDirectoryType.WORKSPACE,
+      Deno.env.get("WORKSPACE") ?? process.cwd(),
+    );
+    this.placeholders.set(
+      ToolLocalWorkingDirectoryType.REPO_ROOT,
+      Deno.env.get("REPO_ROOT") ?? process.cwd(),
+    );
 
     writeLog("Placeholders");
     writeLog(Object.fromEntries(this.placeholders.entries()));
-    writeLog(Deno.env.toObject());
   }
 
   getMinimumDependencyAge() {
@@ -276,11 +275,6 @@ export class McpServerContext implements IContextModel {
     };
 
     writeLog("Initialized");
-
-    const catchLogs = (_args: CrashIfNotArguments) => {
-      writeLog(`EVENT [onInitialize] Exception`, LogLevel.ERROR);
-      writeLog(_args);
-    };
 
     // for (const context of this.contexts) {
     //   for (const variable of context.variables ?? []) {
@@ -316,7 +310,7 @@ export class McpServerContext implements IContextModel {
     return this.serverInformation;
   }
 
-  async onClientListPrompts(options: IContextModelOptions) {
+  async onClientListPrompts(_options: IContextModelOptions) {
     writeLog(`EVENT: onClientListPrompts`);
 
     const prompts = this.prompts.map((prompt) => {
@@ -336,7 +330,7 @@ export class McpServerContext implements IContextModel {
   async onClientGetPrompt(
     prompt: IPrompt,
     args: Record<string, unknown>,
-    options: IContextModelOptions,
+    _options: IContextModelOptions,
   ): Promise<PromptsGetResponse> {
     writeLog(`EVENT: onClientGetPrompt`);
 
@@ -354,12 +348,15 @@ export class McpServerContext implements IContextModel {
   }
 
   async onClientListResources(
-    options: IContextModelOptions,
+    _options: IContextModelOptions,
   ): Promise<ResourcesListResponse> {
     writeLog(`EVENT: onClientListResources`);
 
     const resources = this.resources.map((resource) => {
-      return objectPick(resource, [...NATIVE_RESOURCE_MEMBERS, "id"]) as LocalResource;
+      return objectPick(resource, [
+        ...NATIVE_RESOURCE_MEMBERS,
+        "id",
+      ]) as LocalResource;
     });
 
     writeLog(`EVENT [onClientListResources] Response`);
@@ -370,7 +367,7 @@ export class McpServerContext implements IContextModel {
 
   async onClientReadResource(
     resourceUri: string,
-    options: IContextModelOptions,
+    _options: IContextModelOptions,
   ): Promise<IResourceContent[]> {
     writeLog(`EVENT: onClientReadResource`);
 
@@ -398,7 +395,7 @@ export class McpServerContext implements IContextModel {
     }
   }
 
-  async onClientListTools(options: IContextModelOptions): Promise<ITool[]> {
+  async onClientListTools(_options: IContextModelOptions): Promise<ITool[]> {
     writeLog(`EVENT: onClientListTools`);
 
     const tools = this.tools.map((tool) => {

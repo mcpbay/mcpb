@@ -1,5 +1,11 @@
-import { loadContextFromGitHub, type MCPContext } from "@mcpbay/contexts-manager";
-import type { IContextConfig, ILoadContextFromGitHubArguments } from "@mcpbay/contexts-manager";
+import {
+  loadContextFromGitHub,
+  type MCPContext,
+} from "@mcpbay/contexts-manager";
+import type {
+  IContextConfig,
+  ILoadContextFromGitHubArguments,
+} from "@mcpbay/contexts-manager";
 import { toGithubUri } from "./parse-github-source.util.ts";
 import { loadConfigFile } from "./load-config-file.util.ts";
 import { saveConfiFile } from "./save-config-file.util.ts";
@@ -91,30 +97,34 @@ export async function downloadAndInstallContextByGitHub(
   };
 
   const githubUri = toGithubUri(source);
-  const downloadDir = Deno.makeTempDirSync({ prefix: "mcpbay-github-context-" });
+  const downloadDir = Deno.makeTempDirSync({
+    prefix: "mcpbay-github-context-",
+  });
   let context: MCPContext | null = null;
 
   logMessage(`Downloading context from ${githubUri}...`);
 
   try {
-    context = await loadContextFromGitHub({
-      source: githubUri,
-      destinyDir: downloadDir,
-      options: {
-        importsCwd: Deno.cwd(),
-        projectCwd: Deno.cwd(),
-        permissions: {
-          allowedReadDirs: [],
-          allowedWriteDirs: [],
-          allowNetDomains: [],
-          allowedPackages: [],
-          allowedExecutables: [],
-          allowedEnvironments: [],
+    context = await loadContextFromGitHub(
+      {
+        source: githubUri,
+        destinyDir: downloadDir,
+        options: {
+          importsCwd: Deno.cwd(),
+          projectCwd: Deno.cwd(),
+          permissions: {
+            allowedReadDirs: [],
+            allowedWriteDirs: [],
+            allowNetDomains: [],
+            allowedPackages: [],
+            allowedExecutables: [],
+            allowedEnvironments: [],
+          },
+          extraArguments: getMinimumDependencyAgeArguments(options.minDepAge),
+          timeout: 30000,
         },
-        extraArguments: getMinimumDependencyAgeArguments(options.minDepAge),
-        timeout: 30000,
-      },
-    } satisfies ILoadContextFromGitHubArguments);
+      } satisfies ILoadContextFromGitHubArguments,
+    );
 
     const contextRoot = findContextRoot(downloadDir);
 
@@ -174,14 +184,18 @@ export async function downloadAndInstallContextByGitHub(
     config.imports[slug] = { version, ref: githubUri, type: "remote" };
     saveConfiFile(config, configPath);
 
-    logMessage(`Context "${slug}" (${version}) added successfully from ${githubUri}.`);
+    logMessage(
+      `Context "${slug}" (${version}) added successfully from ${githubUri}.`,
+    );
 
     if (context.tools.length > 0) {
       logMessage(`Context "${slug}" provides ${context.tools.length} tool(s).`);
     }
 
     if (context.resources.length > 0) {
-      logMessage(`Context "${slug}" provides ${context.resources.length} resource(s).`);
+      logMessage(
+        `Context "${slug}" provides ${context.resources.length} resource(s).`,
+      );
     }
 
     if (context.agents) {
@@ -197,7 +211,10 @@ export async function downloadAndInstallContextByGitHub(
         context.agents,
         {
           onCreated: () => logMessage(`Section added to 'AGENTS.md' file.`),
-          onSameContent: () => logMessage(`Section in 'AGENTS.md' already contains the required content.`),
+          onSameContent: () =>
+            logMessage(
+              `Section in 'AGENTS.md' already contains the required content.`,
+            ),
           onUpdated: () => logMessage(`Section in 'AGENTS.md' updated.`),
         },
       );

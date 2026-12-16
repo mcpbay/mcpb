@@ -1,5 +1,9 @@
 import { type IMcpPackage } from "../interfaces/mcp-package.interface.ts";
-import { MCPContext, fixImports, type IDenoJson } from "@mcpbay/contexts-manager";
+import {
+  fixImports,
+  type IDenoJson,
+  MCPContext,
+} from "@mcpbay/contexts-manager";
 import type { IContextEnvMetadata } from "../types/context-env-metadata.type.ts";
 import {
   createContextEnvMetadata,
@@ -149,14 +153,18 @@ export async function installContextFromDisk(
   config.imports[slug] = { version, ref: source, type: "local" };
   saveConfiFile(config, configPath);
 
-  logMessage(`Context "${slug}" (${version}) added successfully from "${source}".`);
+  logMessage(
+    `Context "${slug}" (${version}) added successfully from "${source}".`,
+  );
 
   if (context.tools.length > 0) {
     logMessage(`Context "${slug}" provides ${context.tools.length} tool(s).`);
   }
 
   if (context.resources.length > 0) {
-    logMessage(`Context "${slug}" provides ${context.resources.length} resource(s).`);
+    logMessage(
+      `Context "${slug}" provides ${context.resources.length} resource(s).`,
+    );
   }
 
   if (context.agents) {
@@ -173,7 +181,9 @@ export async function installContextFromDisk(
       {
         onCreated: () => logMessage(`Section added to 'AGENTS.md' file.`),
         onSameContent: () =>
-          logMessage(`Section in 'AGENTS.md' already contains the required content.`),
+          logMessage(
+            `Section in 'AGENTS.md' already contains the required content.`,
+          ),
         onUpdated: () => logMessage(`Section in 'AGENTS.md' updated.`),
       },
     );

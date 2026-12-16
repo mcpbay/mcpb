@@ -5,7 +5,8 @@ export function isGitHubUrl(source: string): boolean {
 
   try {
     const parsed = new URL(source);
-    return parsed.hostname === "github.com" || parsed.hostname === "www.github.com";
+    return parsed.hostname === "github.com" ||
+      parsed.hostname === "www.github.com";
   } catch {
     return false;
   }
@@ -23,7 +24,9 @@ export function toGithubUri(source: string): string {
   }
 
   const parsed = new URL(source);
-  const parts = parsed.pathname.replace(/^\/+/, "").replace(/\.git$/, "").split("/");
+  const parts = parsed.pathname.replace(/^\/+/, "").replace(/\.git$/, "").split(
+    "/",
+  );
 
   if (parts.length < 2) {
     throw new Error(

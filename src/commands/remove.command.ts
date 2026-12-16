@@ -70,9 +70,13 @@ export function removeCommand(slug: string, options: Record<string, unknown>) {
 
     try {
       mdManager.deleteSection(contextVersionPromptTitle);
-      console.log(`Removed section "${contextVersionPromptTitle}" from AGENTS.md.`);
+      console.log(
+        `Removed section "${contextVersionPromptTitle}" from AGENTS.md.`,
+      );
     } catch {
-      console.log(`No section found for "${contextVersionPromptTitle}" in AGENTS.md.`);
+      console.log(
+        `No section found for "${contextVersionPromptTitle}" in AGENTS.md.`,
+      );
     }
   }
 

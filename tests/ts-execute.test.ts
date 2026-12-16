@@ -1,9 +1,4 @@
-import {
-  assert,
-  assertEquals,
-  assertRejects,
-  assertStringIncludes,
-} from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
 import { ITSExecuteOptions, tsExecute } from "../src/utils/ts-execute.util.ts";
 
 Deno.test("tsExecute", async (test) => {
@@ -34,7 +29,7 @@ Deno.test("tsExecute", async (test) => {
         allowWrite: false,
         allowNet: [],
         allowedPackages: [],
-        allowedExecutables: []
+        allowedExecutables: [],
       },
       timeout: 5000,
     } satisfies ITSExecuteOptions;
@@ -43,8 +38,9 @@ Deno.test("tsExecute", async (test) => {
     const tempFilePath = await Deno.makeTempFile({ suffix: ".txt" });
     await Deno.writeTextFile(tempFilePath, "test content");
 
-    const code = `Deno.readTextFileSync("${tempFilePath.replaceAll("\\", "/")
-      }");`;
+    const code = `Deno.readTextFileSync("${
+      tempFilePath.replaceAll("\\", "/")
+    }");`;
 
     await assertRejects(
       async () => {
@@ -66,7 +62,7 @@ Deno.test("tsExecute", async (test) => {
         allowWrite: true,
         allowNet: [],
         allowedPackages: [],
-        allowedExecutables: []
+        allowedExecutables: [],
       },
       timeout: 5000,
     } satisfies ITSExecuteOptions;
@@ -76,7 +72,7 @@ Deno.test("tsExecute", async (test) => {
     // Clean up the created file
     try {
       await Deno.remove("output.txt");
-    } catch (error) {
+    } catch {
       // Ignore if file doesn't exist
     }
 
@@ -92,7 +88,7 @@ Deno.test("tsExecute", async (test) => {
         allowWrite: false,
         allowNet: ["example.com"],
         allowedPackages: [],
-        allowedExecutables: []
+        allowedExecutables: [],
       },
       timeout: 5000,
     } satisfies ITSExecuteOptions;
@@ -111,7 +107,7 @@ Deno.test("tsExecute", async (test) => {
         allowWrite: false,
         allowNet: [],
         allowedPackages: [],
-        allowedExecutables: []
+        allowedExecutables: [],
       },
       timeout: 5000,
       invoke: {
@@ -135,7 +131,7 @@ Deno.test("tsExecute", async (test) => {
         allowWrite: false,
         allowNet: [],
         allowedPackages: [],
-        allowedExecutables: []
+        allowedExecutables: [],
       },
       timeout: 5000,
       invoke: {
@@ -184,7 +180,7 @@ Deno.test("tsExecute", async (test) => {
         allowWrite: false,
         allowNet: [],
         allowedPackages: ["jsr:@std/assert"],
-        allowedExecutables: []
+        allowedExecutables: [],
       },
       timeout: 5000,
     } satisfies ITSExecuteOptions;
@@ -204,7 +200,7 @@ Deno.test("tsExecute", async (test) => {
         allowWrite: false,
         allowNet: [],
         allowedPackages: [],
-        allowedExecutables: []
+        allowedExecutables: [],
       },
       timeout: 5000,
     } satisfies ITSExecuteOptions;
@@ -227,7 +223,7 @@ Deno.test("tsExecute", async (test) => {
         allowWrite: false,
         allowNet: [],
         allowedPackages: [],
-        allowedExecutables: []
+        allowedExecutables: [],
       },
       timeout: 5000,
     } satisfies ITSExecuteOptions;

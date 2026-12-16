@@ -35,10 +35,17 @@ export function initCommand(options: Record<string, unknown>) {
     "CRITICAL MCPB MCP GUIDELINES",
     DEFAULT_AGENTS_MD_CONTENT,
     {
-      onCreated: (section) => console.log(`Section '${section.title}' added to 'AGENTS.md' file.`),
-      onSameContent: (section) => console.log(`Section '${section.title}' in 'AGENTS.md' already contains the required prompt to work correctly.`),
-      onUpdated: (section) => console.log(`Section '${section.title}' in 'AGENTS.md' updated and required prompt content added.`),
-    }
+      onCreated: (section) =>
+        console.log(`Section '${section.title}' added to 'AGENTS.md' file.`),
+      onSameContent: (section) =>
+        console.log(
+          `Section '${section.title}' in 'AGENTS.md' already contains the required prompt to work correctly.`,
+        ),
+      onUpdated: (section) =>
+        console.log(
+          `Section '${section.title}' in 'AGENTS.md' updated and required prompt content added.`,
+        ),
+    },
   );
 
   if (withClaude) {
@@ -48,10 +55,17 @@ export function initCommand(options: Record<string, unknown>) {
       "CRITICAL MCPB MCP GUIDELINES",
       CLAUDE_MD_REQUIRED_PROMPT_CONTENT,
       {
-        onCreated: (section) => console.log(`Section '${section.title}' added to 'CLAUDE.md' file.`),
-        onSameContent: (section) => console.log(`Section '${section.title}' in 'CLAUDE.md' already contains the required prompt to work correctly.`),
-        onUpdated: (section) => console.log(`Section '${section.title}' in 'CLAUDE.md' updated and required prompt content added.`),
-      }
+        onCreated: (section) =>
+          console.log(`Section '${section.title}' added to 'CLAUDE.md' file.`),
+        onSameContent: (section) =>
+          console.log(
+            `Section '${section.title}' in 'CLAUDE.md' already contains the required prompt to work correctly.`,
+          ),
+        onUpdated: (section) =>
+          console.log(
+            `Section '${section.title}' in 'CLAUDE.md' updated and required prompt content added.`,
+          ),
+      },
     );
   } else {
     if (isClaudeMdPresent) {

@@ -8,6 +8,7 @@ export function writeJsonToFile(path: string, json: object) {
   try {
     Deno.mkdirSync(dir, { recursive: true });
   } catch {
+    // The directory may already exist.
   }
 
   const jsonStr = JSON.stringify(json, null, 2);

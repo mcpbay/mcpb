@@ -94,7 +94,9 @@ program
 
 program
   .command("add <source>")
-  .description("Install a new context from a slug or GitHub URL. Supports GitHub HTTPS, SSH, and github:// URIs.")
+  .description(
+    "Install a new context from a slug or GitHub URL. Supports GitHub HTTPS, SSH, and github:// URIs.",
+  )
   .addOption(configOption)
   .addOption(forceOption)
   .addOption(envValuesOption)
@@ -103,13 +105,17 @@ program
 
 program
   .command("remove <slug>")
-  .description("Remove an installed context by slug. Deletes context files, removes the import entry, and cleans up the AGENTS.md section.")
+  .description(
+    "Remove an installed context by slug. Deletes context files, removes the import entry, and cleans up the AGENTS.md section.",
+  )
   .addOption(configOption)
   .action(removeCommand);
 
 program
   .command("contexts-info")
-  .description("Displays information about all installed contexts, tools, prompts, resources, names, versions, and permissions.")
+  .description(
+    "Displays information about all installed contexts, tools, prompts, resources, names, versions, and permissions.",
+  )
   .addOption(configOption)
   .addOption(minDependencyAgeOption)
   .action(contextsInfoCommand);

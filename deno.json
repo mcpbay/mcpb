@@ -14,6 +14,10 @@
     "build:mac-arm": "deno run build:generic --target aarch64-apple-darwin --output ./dist/mcpb-mac-arm main.ts",
     "build:mac-intel": "deno run build:generic --target x86_64-apple-darwin --output ./dist/mcpb-mac-intel main.ts",
     "test": "deno test -A ./tests",
+    "lint": "deno lint",
+    "fmt": "deno fmt",
+    "fmt:check": "deno fmt --check",
+    "check": "deno check main.ts",
     "diagnose": "deno run -A scripts/diagnose-load-contexts.ts"
   },
   "imports": {
@@ -55,6 +59,36 @@
     ]
   },
   "fmt": {
-    "indentWidth": 300
+    "indentWidth": 2,
+    "exclude": [
+      ".changelog",
+      ".claude",
+      ".github",
+      ".vscode",
+      "AGENTS.md",
+      "context",
+      "context_modules",
+      "dist",
+      "local_scripts",
+      "logs",
+      "mcp-config.json",
+      "opencode.jsonc",
+      "project-metadata.json",
+      "src/api/schema.d.ts",
+      "tests/context_modules"
+    ]
+  },
+  "lint": {
+    "exclude": [
+      "context",
+      "context_modules",
+      "dist",
+      "local_scripts",
+      "logs",
+      "tests/context_modules"
+    ],
+    "rules": {
+      "exclude": ["require-await"]
+    }
   }
 }
