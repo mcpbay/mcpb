@@ -210,6 +210,13 @@ export interface ILoadableServerContext {
   description?: string;
 }
 
+export interface IMcpServerContextOptions {
+  /**
+   * Minimum age for npm/JSR dependencies, forwarded to Deno's `--min-dep-age`.
+   */
+  minDepAge: string;
+}
+
 export class McpServerContext implements IContextModel {
   private serverInformation!: IServerClientInformation;
 
@@ -223,10 +230,16 @@ export class McpServerContext implements IContextModel {
   private cache = new Map<number, object>();
   protected placeholders = new Map<string, string>();
   private variables: Record<string, Record<string, string>> = {};
+  private minDepAge?: string;
 
   protected readonly appChecker = new UniversalAppChecker();
 
-  constructor(contexts: ILoadableServerContext[]) {
+  constructor(
+    contexts: ILoadableServerContext[],
+    options: Partial<IMcpServerContextOptions> = {},
+  ) {
+    this.minDepAge = options.minDepAge;
+
     this.initializeInternals(contexts);
 
     this.placeholders.set(ToolLocalWorkingDirectoryType.TEMP, os.tmpdir());
@@ -240,9 +253,12 @@ export class McpServerContext implements IContextModel {
     writeLog(Deno.env.toObject());
   }
 
+  getMinimumDependencyAge() {
+    return this.minDepAge;
+  }
+
   initializeInternals(contexts: ILoadableServerContext[]) {
     this.contexts = contexts;
-
     this.prompts = contexts
       .flatMap((contextVersion) => contextVersion.prompts);
 
@@ -482,6 +498,7 @@ export class McpServerContext implements IContextModel {
       const contexts = await loadContextsFromConfigFile(
         configFilePath,
         false,
+        { minDepAge: this.minDepAge },
       );
 
       writeLog("Loaded new contests");

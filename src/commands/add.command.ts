@@ -1,54 +1,92 @@
 import { loadConfigFile } from "../utils/load-config-file.util.ts";
+import { applyContextEnvMetadata } from "../utils/apply-context-env-metadata.util.ts";
 import { downloadAndInstallContextBySlug } from "../utils/download-and-install-context-by-slug.util.ts";
 import { downloadAndInstallContextByGitHub } from "../utils/download-and-install-context-by-github.util.ts";
 import { installContextFromDisk } from "../utils/install-context-from-disk.util.ts";
 import { isGitHubUrl } from "../utils/parse-github-source.util.ts";
 import { exists } from "../utils/exists.util.ts";
 import { getDirname } from "../utils/get-dirname.util.ts";
+import { parseEnvValuesOption } from "../utils/parse-env-values-option.util.ts";
 import { UniversalAppChecker } from "../classes/universal-app-checker.class.ts";
 import { getForEveryOS } from "../utils/get-for-every-os.util.ts";
+import type { IContextEnvMetadata } from "../types/context-env-metadata.type.ts";
 
-export async function addCommand(source: string, options: Record<string, any>) {
-  const { config: configPath, silent, force } = options;
+export async function addCommand(
+  source: string,
+  options: Record<string, unknown>,
+) {
+  const {
+    config: configPathOption,
+    silent,
+    force,
+    envValues,
+    minimumDependencyAge,
+  } = options;
+  const configPath = configPathOption as string;
+  const isSilent = Boolean(silent);
+  const shouldForce = Boolean(force);
+  const minDepAge = minimumDependencyAge as string | undefined;
+  const parsedEnvValues = parseEnvValuesOption(envValues as string | undefined);
   const config = loadConfigFile(configPath, { create: true });
   const cwd = getDirname(configPath);
   const contextModulesPath = `${cwd}/context_modules`;
 
   let hasTypeScriptScripts: boolean;
+  let envMetadata: IContextEnvMetadata | undefined;
 
   if (isGitHubUrl(source)) {
-    hasTypeScriptScripts = (await downloadAndInstallContextByGitHub(
+    const result = await downloadAndInstallContextByGitHub(
       source,
       {
         config,
         configPath,
-        silent,
+        silent: isSilent,
         contextModulesPath,
-        force,
+        force: shouldForce,
+        minDepAge,
       },
-    )).hasTypeScriptScripts;
+    );
+
+    hasTypeScriptScripts = result.hasTypeScriptScripts;
+    envMetadata = result.envMetadata;
   } else if (exists(`${source}/context.json`)) {
-    hasTypeScriptScripts = (await installContextFromDisk(
+    const result = await installContextFromDisk(
       source,
       {
         config,
         configPath,
-        silent,
+        silent: isSilent,
         contextModulesPath,
-        force,
+        force: shouldForce,
+        minDepAge,
       },
-    )).hasTypeScriptScripts;
+    );
+
+    hasTypeScriptScripts = result.hasTypeScriptScripts;
+    envMetadata = result.envMetadata;
   } else {
-    hasTypeScriptScripts = (await downloadAndInstallContextBySlug(
+    const result = await downloadAndInstallContextBySlug(
       source,
       {
         config,
         configPath,
-        silent,
+        silent: isSilent,
         contextModulesPath,
-        force,
+        force: shouldForce,
+        minDepAge,
       },
-    )).hasTypeScriptScripts;
+    );
+
+    hasTypeScriptScripts = result.hasTypeScriptScripts;
+    envMetadata = result.envMetadata;
+  }
+
+  if (envMetadata) {
+    applyContextEnvMetadata(envMetadata, {
+      configPath,
+      cwd,
+      envValues: parsedEnvValues,
+    });
   }
 
   if (hasTypeScriptScripts) {

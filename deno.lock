@@ -1,6 +1,7 @@
 {
   "version": "5",
   "specifiers": {
+    "jsr:@mcpbay/contexts-manager@*": "1.1.11",
     "jsr:@mcpbay/contexts-manager@^1.1.11": "1.1.11",
     "jsr:@mcpbay/easy-mcp-server@*": "1.2.2",
     "jsr:@mcpbay/easy-mcp-server@^1.2.2": "1.2.2",

@@ -1,8 +1,13 @@
 import { MdManager } from "../classes/md-manager.class.ts";
 import { IMcpPackage } from "../interfaces/mcp-package.interface.ts";
+import type { IContextEnvMetadata } from "../types/context-env-metadata.type.ts";
 import { ContextVersion } from "../types/context-version.type.ts";
 import { ToolLocalScriptStrategyConfig } from "../types/tool-local-script-strategy-config.type.ts";
 import { compareVersions } from "./compare-versions.util.ts";
+import {
+  createContextEnvMetadata,
+  readContextEnvMetadataFromVersionFile,
+} from "./context-env-metadata.util.ts";
 import { crashIfNot } from "./crash-if-not.util.ts";
 import { downloadContext } from "./download-context.util.ts";
 import { exists } from "./exists.util.ts";
@@ -11,7 +16,6 @@ import { loadConfigFile } from "./load-config-file.util.ts";
 import { loadContext } from "./load-context.util.ts";
 import { saveConfiFile } from "./save-config-file.util.ts";
 import { saveContext } from "./save-context.util.ts";
-import { writeLog } from "./write-log.util.ts";
 
 export interface IDownloadAndInstallContextBySlugOptions {
   configPath: string;
@@ -19,10 +23,21 @@ export interface IDownloadAndInstallContextBySlugOptions {
   silent?: boolean;
   config?: IMcpPackage;
   force?: boolean;
+  /**
+   * Minimum age for npm/JSR dependencies, forwarded to Deno's `--min-dep-age`.
+   */
+  minDepAge?: string;
 }
 
 export interface IDownloadAndInstallContextBySlugResponse {
+  /**
+   * `true` when the installed context contains TypeScript tools.
+   */
   hasTypeScriptScripts: boolean;
+  /**
+   * Variables declared by the context, used to write its env section.
+   */
+  envMetadata?: IContextEnvMetadata;
 }
 
 function normalizeSlug(slug: string) {
@@ -64,7 +79,7 @@ export async function downloadAndInstallContextBySlug(
   const config = options.config ?? loadConfigFile(options.configPath);
   const isContextPresent = !!config.imports[slug];
 
-  const log = (...args: any) => {
+  const log = (...args: unknown[]) => {
     if (options?.silent) {
       return;
     }
@@ -95,7 +110,11 @@ export async function downloadAndInstallContextBySlug(
         log(`Use \`mcpb add ${fullSlug} --force\` to force the context installation.`);
 
         const contextVersion =
-          await loadContext(slug, realVersion, { configPath: options.configPath, doNotDownload: true });
+          await loadContext(slug, realVersion, {
+            configPath: options.configPath,
+            doNotDownload: true,
+            minDepAge: options.minDepAge,
+          });
 
         if (!contextVersion) {
           console.error(`Error loading context version '${fullSlug}': Context version does not exists in disk.`);
@@ -103,8 +122,15 @@ export async function downloadAndInstallContextBySlug(
         }
 
         const hasTypeScriptScripts = contextVersion.tools.length > 0;
+        const envMetadata = readContextEnvMetadataFromVersionFile(
+          `${contextModulesPath}/${realSlug}/${currentContextVersion}.json`,
+          realSlug,
+        );
 
-        return { hasTypeScriptScripts };
+        return {
+          hasTypeScriptScripts,
+          envMetadata: envMetadata ?? undefined,
+        };
       } else if (comparison < 0) {
         log(`Context "${fullSlug}" is out of date.`);
         log(`Use \`mcpb add ${fullSlug} --force\` to force the context installation.`);
@@ -129,6 +155,14 @@ export async function downloadAndInstallContextBySlug(
     log(`Context ${fullSlug} downloaded successfully.`);
   }
 
+  const envMetadata = createContextEnvMetadata({
+    slug: realSlug,
+    version: contextVersion.version,
+    description: contextVersion.description ??
+      contextVersion.context?.description,
+    variables: contextVersion.variables,
+  });
+
   if (!exists(contextModulesPath, true)) {
     Deno.mkdirSync(contextModulesPath);
   }
@@ -142,7 +176,7 @@ export async function downloadAndInstallContextBySlug(
       log(`Context "${slug}" already exists.`);
       log(`Use \`mcpb add ${fullSlug} --force\` to force the context installation.`);
       const hasTypeScriptScripts = checkToolScripts(contextVersion);
-      return { hasTypeScriptScripts: hasTypeScriptScripts };
+      return { hasTypeScriptScripts, envMetadata };
     }
   } else {
     Deno.mkdirSync(contextFolderPath);
@@ -169,7 +203,7 @@ export async function downloadAndInstallContextBySlug(
       log(`Injecting '${fullSlug}' prompt into 'AGENTS.md' file.`);
     }
 
-    mdManager.updateOrCreateSection(
+    mdManager.creteIfNotExists().updateOrCreateSection(
       contextVersionPromptTitle,
       contextVersionPrompt, {
       onCreated: (section) => log(`Section '${section.title}' added to 'AGENTS.md' file.`),
@@ -180,5 +214,5 @@ export async function downloadAndInstallContextBySlug(
 
   const hasTypeScriptScripts = checkToolScripts(contextVersion);
 
-  return { hasTypeScriptScripts };
+  return { hasTypeScriptScripts, envMetadata };
 }

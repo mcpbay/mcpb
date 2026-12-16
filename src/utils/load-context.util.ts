@@ -25,10 +25,15 @@ import { handleLocalScriptStrategy } from "../classes/handlers/handle-local-scri
 import { toSlug } from "./to-slug.util.ts";
 import { loadConfigFile } from "./load-config-file.util.ts";
 import { resolvePath } from "./resolve-path.util.ts";
+import { getMinimumDependencyAgeArguments } from "./minimum-dependency-age.util.ts";
 
 export interface ILoadContextOptions {
   configPath: string;
   doNotDownload: boolean;
+  /**
+   * Minimum age for npm/JSR dependencies, forwarded to Deno's `--min-dep-age`.
+   */
+  minDepAge?: string;
 }
 
 async function loadContextFromDirectory(contextPath: string, options: ILoadContextOptions) {
@@ -43,7 +48,10 @@ async function loadContextFromDirectory(contextPath: string, options: ILoadConte
     envFilePath: mcpConfig.envFile ? resolvePath(mcpConfig.envFile) : void 0,
     projectCwd: Deno.cwd(),
     importsCwd: contextPath,
-    extraArguments: config.deno?.extraArguments ?? [],
+    extraArguments: [
+      ...(config.deno?.extraArguments ?? []),
+      ...getMinimumDependencyAgeArguments(options.minDepAge),
+    ],
     timeout: config.deno?.timeout ?? 5000,
     permissions: {
       allowedReadDirs: config.deno?.permissions?.allowedReadDirs ?? [],
@@ -332,6 +340,7 @@ export async function loadContext(
     silent: true,
     configPath: options.configPath,
     contextModulesPath,
+    minDepAge: options.minDepAge,
   });
 
   writeLog(`DOWNLOADED: ${context}`);

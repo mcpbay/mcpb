@@ -123,6 +123,47 @@ mcpb add /path/to/context
 }
 ```
 
+## Context Environment Variable Sections
+
+When `mcpb add` installs a context that declares environment variables (or when `--env-values` is supplied), it writes a managed section to the env file configured in `mcp-config.json`. If no env file is configured, it creates `.env.mcpbay`, links it through `envFile`, and adds it to `.gitignore` when inside a Git repository.
+
+Contexts can declare variable metadata in the optional top-level `variables` array. For local and GitHub contexts that only list names in `deno.permissions.allowedEnvironments`, MCPB uses those names as a fallback and marks them as required. Add a `variables` entry when you need a description, default value, or optional flag.
+
+Example section:
+
+```dotenv
+# MCPBay context: arroz-con-pollo-api@1.0.0
+# Lets the LLM order arroz con pollo.
+#
+# ARROZ_API_URL (required)
+#   Base URL of the arroz con pollo API.
+ARROZ_API_URL=
+#
+# ARROZ_API_KEY (required)
+#   API key used for authentication.
+ARROZ_API_KEY=
+#
+# ARROZ_FLAVOR (optional)
+#   Preferred flavor.
+ARROZ_FLAVOR=paisa
+# End MCPBay context: arroz-con-pollo-api
+```
+
+- The header includes the context slug and version.
+- The footer marks the end of the managed section so variables added later in the file are left untouched.
+- Each variable is preceded by its name, required/optional/fixed flags, and description.
+- Defaults declared by the context are written as the initial value.
+- `mcpb add <source> --env-values KEY=value,KEY2=value2` writes the supplied values directly, overriding existing values and defaults. Keys that are not declared by the context are kept under `# Additional variables`. Values cannot contain commas.
+- If a variable is already defined in another active section (or at the top level of the env file), the existing value is reused so installing a second context does not overwrite it with an empty value.
+- Reinstalling or upgrading a context preserves values already assigned to variables.
+- Manual variables added inside a managed section are preserved under an `# Additional variables` comment.
+
+When `mcpb remove <slug>` is executed:
+
+- If every variable in the context section has an empty value, the section is deleted.
+- If at least one variable has an assigned value, the entire section is commented so the values are not lost.
+- Adding the context again reactivates the section and keeps its values.
+
 ## AGENTS.md Injection
 
 When a context is installed and has a `prompt` or `agents` property:

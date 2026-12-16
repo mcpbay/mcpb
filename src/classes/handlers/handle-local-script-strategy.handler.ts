@@ -65,6 +65,7 @@ export async function handleLocalScriptStrategy(
         timeout: config.timeout ?? 10_000,
         cwd: new URL(workspacePath),
         configFilePath,
+        minDepAge: this.getMinimumDependencyAge(),
         permissions: {
           allowRead: config.allowReadProject,
           allowWrite: config.allowWriteProject,
